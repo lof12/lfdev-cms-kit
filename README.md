@@ -6,5 +6,5 @@ Collection de kits CMS **auto-hébergés, sécurisés et prêts à l'emploi** po
 
 | Dossier | Usage | Stack |
 | :--- | :--- | :--- |
-| **[`cms-site-vitrine-nobdd/`](./cms-site-vitrine-nobdd/)** | Sites vitrines, landing pages, catalogues légers | Zéro BDD (GitHub JSON + `/edit` + MCP) |
-| **[`cms-site-supabase/`](./cms-site-supabase/)** | Sites connectés à une BDD, e-commerce, apps métier *(à venir)* | Supabase (Postgres + Storage + Auth) + MCP |
+| **[`FastEditCMS/`](./FastEditCMS/)** | Sites vitrines, landing pages, catalogues légers | Zéro BDD (GitHub JSON + `/edit` + MCP) |
+| **[`PowerEditCMS/`](./PowerEditCMS/)** | Sites connectés à une BDD, e-commerce, apps métier *(à venir)* | Supabase (Postgres + Storage + Auth) + MCP |

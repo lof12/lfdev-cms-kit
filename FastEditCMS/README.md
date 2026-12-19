@@ -1,4 +1,4 @@
-# `lfdev-cms-kit`
+# `FastEditCMS`
 
 Mini-CMS **100 % auto-hébergé, gratuit, sans base de données et sans service tiers** pour **Next.js (App Router) / React / Tailwind CSS**, hébergé sur **GitHub + Vercel**.
 
@@ -46,7 +46,7 @@ Permet à un client non technique de modifier son site de deux façons compléme
 ## Contenu du kit
 
 ```text
-lfdev-cms-kit/
+FastEditCMS/
 ├── DEPENDENCIES.md
 ├── env.example
 ├── GUIDE_CLIENT_TEMPLATE.md
@@ -92,7 +92,7 @@ lfdev-cms-kit/
 
 ## Installation rapide sur un nouveau projet Next.js
 
-1. Copiez le dossier `lfdev-cms-kit/` à la racine du projet cible.
+1. Copiez le dossier `FastEditCMS/` à la racine du projet cible.
 2. Vérifiez les dépendances décrites dans [DEPENDENCIES.md](./DEPENDENCIES.md) (`npm install lucide-react`).
 3. Ouvrez [INSTALL_PROMPT.md](./INSTALL_PROMPT.md) et collez le prompt dans votre assistant IA (Antigravity / Cursor).
 4. Configurez les variables d'environnement sur Vercel à partir de [env.example](./env.example).
@@ -101,7 +101,7 @@ lfdev-cms-kit/
 ### Auto-audit du site cible
 
 ```bash
-node lfdev-cms-kit/scripts/scan-containers.mjs
+node FastEditCMS/scripts/scan-containers.mjs
 ```
 
 ---
