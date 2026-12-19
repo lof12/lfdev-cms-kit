@@ -150,7 +150,7 @@ export function EditableText({
       : value;
 
   useEffect(() => {
-    if (!ref.current) return;
+    if (!isEditMode || !ref.current) return;
     if (document.activeElement === ref.current) return;
     if ((allowFormatting || allowBlockHtml) && HAS_HTML_REGEX.test(displayValue)) {
       const clean = sanitizeInlineHtml(displayValue, allowBlockHtml);
@@ -161,7 +161,7 @@ export function EditableText({
       ref.current.textContent = displayValue;
     }
     setCharCount((ref.current.textContent ?? "").length);
-  }, [displayValue, resetVersion, allowFormatting, allowBlockHtml]);
+  }, [isEditMode, displayValue, resetVersion, allowFormatting, allowBlockHtml]);
 
   if (!isEditMode) {
     if ((allowFormatting || allowBlockHtml) && HAS_HTML_REGEX.test(displayValue)) {
