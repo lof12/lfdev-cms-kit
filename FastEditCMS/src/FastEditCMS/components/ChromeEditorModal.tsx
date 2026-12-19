@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
+  GripVertical,
   ImagePlus,
   Plus,
   Save,
@@ -67,6 +68,8 @@ export function ChromeEditorModal({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isHeader = mode === "header";
@@ -79,6 +82,22 @@ export function ChromeEditorModal({
     const next = [...links];
     const [moved] = next.splice(index, 1);
     next.splice(target, 0, moved);
+    setNav((prev) => ({ ...prev, [linksKey]: next }));
+  }
+
+  function reorderLink(fromIndex: number, toIndex: number) {
+    if (
+      fromIndex === toIndex ||
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= links.length ||
+      toIndex >= links.length
+    ) {
+      return;
+    }
+    const next = [...links];
+    const [moved] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, moved);
     setNav((prev) => ({ ...prev, [linksKey]: next }));
   }
 
@@ -151,7 +170,10 @@ export function ChromeEditorModal({
         return;
       }
     }
-    const cleanPhoneHref = site.phone.replace(/[^\d+]/g, "");
+    const cleanPhoneHref = (site.phoneHref || site.phone).replace(
+      /[^\d+]/g,
+      ""
+    );
     if (!cleanPhoneHref) {
       setError("Le numéro de téléphone doit contenir des chiffres.");
       return;
@@ -380,60 +402,103 @@ export function ChromeEditorModal({
               </button>
             </div>
             <div className="space-y-2">
-              {links.map((link, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 p-2"
-                >
-                  <input
-                    value={link.label}
-                    onChange={(e) => updateLink(idx, "label", e.target.value)}
-                    placeholder="Libellé"
-                    className="w-1/2 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  />
-                  <input
-                    value={link.href}
-                    onChange={(e) => updateLink(idx, "href", e.target.value)}
-                    placeholder="/url"
-                    className="w-1/2 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => moveLink(idx, -1)}
-                    disabled={idx === 0}
-                    className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-200 disabled:opacity-30"
-                    title="Monter"
+              {links.map((link, idx) => {
+                const isDragging = dragIndex === idx;
+                const isDragOver = dragOverIndex === idx && dragIndex !== idx;
+                return (
+                  <div
+                    key={idx}
+                    draggable
+                    onDragStart={(e) => {
+                      setDragIndex(idx);
+                      e.dataTransfer.effectAllowed = "move";
+                      e.dataTransfer.setData("text/plain", String(idx));
+                    }}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.dataTransfer.dropEffect = "move";
+                      if (dragOverIndex !== idx) setDragOverIndex(idx);
+                    }}
+                    onDragLeave={() => {
+                      if (dragOverIndex === idx) setDragOverIndex(null);
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const raw = e.dataTransfer.getData("text/plain");
+                      const from =
+                        dragIndex !== null ? dragIndex : Number(raw);
+                      if (!Number.isNaN(from)) {
+                        reorderLink(from, idx);
+                      }
+                      setDragIndex(null);
+                      setDragOverIndex(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragIndex(null);
+                      setDragOverIndex(null);
+                    }}
+                    className={`flex items-center gap-2 rounded-lg border p-2 transition ${
+                      isDragOver
+                        ? "border-[#2ca5da] bg-[#2ca5da]/10"
+                        : "border-slate-200 bg-slate-50"
+                    } ${isDragging ? "opacity-50" : "opacity-100"}`}
                   >
-                    <ArrowUp className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => moveLink(idx, 1)}
-                    disabled={idx === links.length - 1}
-                    className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-200 disabled:opacity-30"
-                    title="Descendre"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => removeLink(idx)}
-                    className="cursor-pointer rounded p-1 text-red-500 hover:bg-red-50"
-                    title="Supprimer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
+                    <span
+                      className="cursor-grab text-slate-400 hover:text-slate-600 active:cursor-grabbing"
+                      title="Glisser pour réordonner"
+                    >
+                      <GripVertical className="h-4 w-4 shrink-0" />
+                    </span>
+                    <input
+                      value={link.label}
+                      onChange={(e) => updateLink(idx, "label", e.target.value)}
+                      placeholder="Libellé"
+                      className="w-1/2 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <input
+                      value={link.href}
+                      onChange={(e) => updateLink(idx, "href", e.target.value)}
+                      placeholder="/url"
+                      className="w-1/2 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => moveLink(idx, -1)}
+                      disabled={idx === 0}
+                      className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-200 disabled:opacity-30"
+                      title="Monter"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => moveLink(idx, 1)}
+                      disabled={idx === links.length - 1}
+                      className="cursor-pointer rounded p-1 text-slate-500 hover:bg-slate-200 disabled:opacity-30"
+                      title="Descendre"
+                    >
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeLink(idx)}
+                      className="cursor-pointer rounded p-1 text-red-500 hover:bg-red-50"
+                      title="Supprimer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           </div>
-
-          {error && (
-            <p className="rounded-lg bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
-              {error}
-            </p>
-          )}
         </div>
+
+        {error && (
+          <div className="border-t border-red-200 bg-red-50 px-6 py-2.5 text-xs font-semibold text-red-700">
+            {error}
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
           <button
