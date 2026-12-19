@@ -49,6 +49,7 @@ export function EditorBar({
 }) {
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [modalMode, setModalMode] = useState<"header" | "footer" | "seo" | null>(
     null
   );
@@ -225,12 +226,12 @@ export function EditorBar({
         <div className="border-t border-slate-800 p-2.5 pb-16">
           <button
             type="button"
-            onClick={logout}
-            title="Retour au site"
+            onClick={() => setShowLogoutConfirm(true)}
+            title="Quitter le mode Édition"
             className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/15 px-2.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" />
-            {sidebarOpen && <span>Retour au site</span>}
+            {sidebarOpen && <span>Quitter le mode Édition</span>}
           </button>
         </div>
       </aside>
@@ -320,6 +321,54 @@ export function EditorBar({
           pages={initialSeoPages}
           onClose={() => setModalMode(null)}
         />
+      )}
+
+      {showLogoutConfirm && (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="logout-confirm-title"
+          onClick={() => setShowLogoutConfirm(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+              <LogOut className="h-5 w-5" />
+            </div>
+            <h2
+              id="logout-confirm-title"
+              className="mt-4 text-base font-bold text-slate-900"
+            >
+              Êtes-vous sûr de vouloir quitter le mode Édition ?
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+              Pensez à mettre en ligne vos modifications si vous souhaitez les
+              publier avant de vous déconnecter.
+            </p>
+            <div className="mt-6 flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setShowLogoutConfirm(false)}
+                className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowLogoutConfirm(false);
+                  logout();
+                }}
+                className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+              >
+                Déconnexion
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

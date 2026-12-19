@@ -1,10 +1,10 @@
 # `lfdev-cms-kits`
 
-Collection de kits CMS **auto-hébergés, sécurisés et prêts à l'emploi** pour projets **Next.js (App Router) / React / Tailwind CSS** hébergés sur **Vercel**.
+Collection de kits CMS **auto-hébergés, sécurisés et prêts à l'emploi** pour projets **Next.js / React / Tailwind CSS** hébergés sur **Vercel**.
 
 ## Kits disponibles
 
 | Dossier | Usage | Stack |
 | :--- | :--- | :--- |
-| **[`FastEditCMS/`](./FastEditCMS/)** | Sites vitrines, landing pages, catalogues légers | Zéro BDD (GitHub JSON + `/edit` + MCP) |
+| **[`FastEditCMS/`](./FastEditCMS/)** | Sites vitrines, landing pages, catalogues légers | Zéro BDD (GitHub + `/edit` + MCP) |
 | **[`PowerEditCMS/`](./PowerEditCMS/)** | Sites connectés à une BDD, e-commerce, apps métier *(à venir)* | Supabase (Postgres + Storage + Auth) + MCP |

@@ -18,13 +18,13 @@ Ce guide explique comment modifier vos textes et images en toute autonomie, **sa
 4. **Enregistrer vos brouillons (`Ctrl + S`)** : cliquez sur **Enregistrer** pour sauvegarder localement au fur et à mesure (sans mettre en ligne à chaque petite correction).
 5. **Vérifier le résultat** : cliquez sur **Aperçu** pour voir la page exactement comme un visiteur (avec toutes vos modifications en brouillon).
 6. **Publier** : quand tout vous convient, cliquez sur **Mettre en ligne — Publier** dans le menu de gauche. Le site se met automatiquement à jour en **~30 secondes**.
-7. **Quitter** : cliquez sur **Retour au site** en bas du menu de gauche.
+7. **Quitter** : cliquez sur **Quitter le mode Édition** en bas du menu de gauche.
 
 > *Astuce : les adresses des pages (URLs/slugs) et la mise en page sont verrouillées automatiquement pour protéger votre référencement Google et la stabilité du design.*
 
 ---
 
-## 2. Modifier votre site en parlant à votre IA (`[NOM_DU_SITE] - MCP`)
+## 2. Modifier votre site en parlant à votre IA (Connexion MCP)
 
 Vous pouvez aussi demander à votre assistant IA (Claude, Cursor ou Antigravity) de modifier un texte, un tarif ou d'importer une image.  
 **Sécurité garantie** : toutes les modifications faites par votre IA arrivent d'abord **en brouillon** dans **`[URL_DU_SITE]/edit`** pour que vous puissiez les vérifier avant de publier.
@@ -69,7 +69,7 @@ Vous pouvez aussi demander à votre assistant IA (Claude, Cursor ou Antigravity)
 4. Enregistrez et vérifiez que le **voyant vert** apparaît à côté de **`[NOM_DU_SITE] - MCP`**.
 
 ### C. Configuration sur **Antigravity**
-1. Ouvrez **`~/.gemini/antigravity/mcp_config.json`** (ou via **Settings → MCP Servers**).
+1. Ouvrez **`~/.gemini/config/mcp_config.json`** (ou via **Settings → MCP Servers**).
 2. Collez le bloc suivant :
 
 ```json
@@ -86,10 +86,12 @@ Vous pouvez aussi demander à votre assistant IA (Claude, Cursor ou Antigravity)
 ```
 3. Enregistrez et rechargez la fenêtre Antigravity.
 
-### D. *(Optionnel)* Connexion web **OAuth2** (ChatGPT / Claude / Gemini web)
-Dans **Paramètres → Connecteurs / Applications personnalisées**, ajoutez simplement l'URL :  
-**`[URL_DU_SITE]/api/mcp`**  
-Lorsque la page d'autorisation s'ouvre, saisissez votre **mot de passe éditeur** (le même que sur `/edit`).
+### D. Connexion web **OAuth2** (ChatGPT / Claude / Gemini)
+1. **Prérequis** : vérifiez que les variables d'environnement **`MCP_OAUTH_CLIENT_ID`** et **`MCP_OAUTH_CLIENT_SECRET`** ont bien été créées et ajoutées dans **Vercel → Settings → Environment Variables** *(et redéployées)*.
+2. Dans **Paramètres → Connecteurs / Applications personnalisées**, ajoutez l'URL :  
+   **`[URL_DU_SITE]/api/mcp`**
+3. **Ne vous contentez pas d'ajouter l'URL** : cliquez sur **Paramètres avancés** dans l'outil (ChatGPT, Claude ou Gemini) et renseignez votre **`MCP_OAUTH_CLIENT_ID`** et votre **`MCP_OAUTH_CLIENT_SECRET`**.
+4. Lorsque la page d'autorisation s'ouvre, saisissez votre **mot de passe éditeur** (le même que sur `/edit`).
 
 ---
 
