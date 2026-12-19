@@ -251,7 +251,7 @@ export function EditorProvider({
         // Ignore
       }
       setMessage(
-        "Modifications mises en ligne ! Le site sera à jour dans environ 30 s."
+        "Modifications mises en ligne ! Le site sera à jour dans ~ 30 s."
       );
     } catch {
       setError("Impossible de contacter le serveur.");
@@ -289,6 +289,15 @@ export function EditorProvider({
     setMessage(null);
     setError(null);
   }, []);
+
+  useEffect(() => {
+    if (!message && !error) return;
+    const timer = window.setTimeout(() => {
+      setMessage(null);
+      setError(null);
+    }, 20000);
+    return () => window.clearTimeout(timer);
+  }, [message, error]);
 
   return (
     <EditorContext.Provider
