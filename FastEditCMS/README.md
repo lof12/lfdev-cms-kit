@@ -106,10 +106,35 @@ node FastEditCMS/scripts/scan-containers.mjs
 
 ---
 
-## Variables d'environnement principales
+## Variables d'environnement (Vercel & `.env.local`)
 
-Voir [env.example](./env.example) pour le détail complet :
-`SITE_NAME`, `EDITOR_PASSWORD`, `EDITOR_SECRET`, `MCP_API_KEY`, `MCP_OAUTH_CLIENT_ID`, `MCP_OAUTH_CLIENT_SECRET`, `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH` *(et optionnellement `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`)*.
+Ajoutez ces variables dans **Vercel → Votre projet → Settings → Environment Variables** *(et dans `.env.local` à la racine du projet pour tester en local)*, puis redéployez.
+
+| Variable | Rôle | Comment la définir / générer |
+| :--- | :--- | :--- |
+| `SITE_NAME` | Nom affiché du site et du connecteur MCP (`[SITE_NAME] - MCP`) | Texte libre, ex. `Mon Site` |
+| `EDITOR_PASSWORD` | Mot de passe de connexion à `/edit` *(min. 16 car. en prod : majuscules, minuscules, chiffres et caractères spéciaux)* | Mot de passe fort personnel |
+| `EDITOR_SECRET` | Clé secrète qui signe les cookies de session (`HttpOnly`, HMAC-SHA256, *min. 32 car., hexadécimal **sans caractères spéciaux***) | Chaîne aléatoire *(commande ci-dessous, génère 64 car. `0-9a-f`)* |
+| `MCP_API_KEY` | Clé Bearer pour authentifier un assistant IA sur `/api/mcp` *(min. 24 car., alphanumérique / hex **sans caractères spéciaux***) | Chaîne aléatoire *(commande ci-dessous)* |
+| `MCP_OAUTH_CLIENT_ID` | *(Optionnel)* Identifiant OAuth2 pour ChatGPT / Claude / Gemini web *(sans espaces ni caractères spéciaux)* | Ex. `lfdev-cms-mcp` |
+| `MCP_OAUTH_CLIENT_SECRET` | *(Optionnel)* Secret OAuth2 *(min. 32 car., alphanumérique / hex **sans caractères spéciaux***) | Chaîne aléatoire *(commande ci-dessous)* |
+| `GITHUB_TOKEN` | Token d'accès pour enregistrer les modifications en commit sur GitHub | GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens** → sélectionner **uniquement ce repo** avec **Contents : Read and write** |
+| `GITHUB_OWNER` | Votre nom d'utilisateur ou d'organisation GitHub | Ex. `lof12` |
+| `GITHUB_REPO` | Nom exact du dépôt GitHub du site | Ex. `mon-site-client` |
+| `GITHUB_BRANCH` | Branche cible des commits *(optionnel, défaut `main`)* | `main` |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | *(Optionnel)* Rate limiting persistant sur Vercel serverless | Depuis un compte Upstash Redis gratuit |
+
+### Générer des chaînes aléatoires sécurisées
+
+Cette commande fonctionne sur **Windows (CMD / PowerShell), macOS et Linux** (Node.js étant déjà installé pour Next.js) :
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Relancez-la une fois par secret (`EDITOR_SECRET`, `MCP_API_KEY`, et `MCP_OAUTH_CLIENT_SECRET` si utilisé) pour obtenir une clé différente à chaque fois.
+
+Voir [env.example](./env.example) pour le modèle complet à copier en `.env.local`.
 
 ---
 

@@ -45,4 +45,13 @@ Installer notre mini-CMS autonome **`lfdev-cms`** depuis le dossier `FastEditCMS
 2. Branche `<EditableText>`, `<EditableImage>` (avec `altPath` / `position` / `zoom`) et `<EditableIcon>` sur chaque conteneur validé, sans altérer le design Tailwind CSS.
 3. Génère `GUIDE_CLIENT.md` à partir de `FastEditCMS/GUIDE_CLIENT_TEMPLATE.md` en remplaçant `[NOM_DU_SITE]` et `[URL_DU_SITE]` (nomenclature MCP exacte : **`[NOM_DU_SITE] - MCP`**).
 4. Vérifie `npx tsc --noEmit` et `npm run build` (0 erreur).
+5. Dans ta **réponse finale** (directement dans la discussion), affiche à l'utilisateur la liste des variables à ajouter dans **Vercel → Settings → Environment Variables** (et dans `.env.local` pour le local) en précisant le format attendu pour chacune :
+   - `SITE_NAME` : nom affiché du site (utilisé pour `[SITE_NAME] - MCP`)
+   - `EDITOR_PASSWORD` : min. 16 car. (majuscules, minuscules, chiffres et caractères spéciaux)
+   - `EDITOR_SECRET` : min. 32 car. (hexadécimal **sans caractères spéciaux**)
+   - `MCP_API_KEY` : min. 24 car. (alphanumérique / hex **sans caractères spéciaux**)
+   - `MCP_OAUTH_CLIENT_ID` *(optionnel)* : sans espaces ni caractères spéciaux (ex. `lfdev-cms-mcp`)
+   - `MCP_OAUTH_CLIENT_SECRET` *(optionnel)* : min. 32 car. (alphanumérique / hex **sans caractères spéciaux**)
+   - `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH` (Fine-grained PAT limité à ce dépôt, **Contents : Read and write**)
+   - Et donne-lui la commande compatible Windows / macOS / Linux pour générer les clés aléatoires : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (à relancer une fois par secret).
 ```
