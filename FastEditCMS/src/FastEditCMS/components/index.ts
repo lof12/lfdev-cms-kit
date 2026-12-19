@@ -1,4 +1,8 @@
-export { EditorProvider, useEditor } from "./EditorProvider";
+export {
+  EditorProvider,
+  useEditor,
+  useLiveContentValue,
+} from "./EditorProvider";
 export { EditableText } from "./EditableText";
 export { EditableImage } from "./EditableImage";
 export { EditableIcon } from "./EditableIcon";

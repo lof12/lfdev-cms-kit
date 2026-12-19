@@ -321,3 +321,14 @@ export function EditorProvider({
 export function useEditor() {
   return useContext(EditorContext);
 }
+
+export function useLiveContentValue<T>(
+  file: string,
+  path: string,
+  fallback: T
+): T {
+  const { dirtyFields, publishedOverlay } = useEditor();
+  const key = `${file}::${path}`;
+  const entry = dirtyFields[key] ?? publishedOverlay[key];
+  return entry !== undefined ? (entry.value as T) : fallback;
+}

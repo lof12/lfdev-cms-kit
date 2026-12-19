@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useRef } from "react";
-import { useRouter } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -12,6 +11,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useEditor } from "./EditorProvider";
 
 export interface NavLinkItem {
   label: string;
@@ -62,17 +62,43 @@ export function ChromeEditorModal({
   initialNav,
   onClose,
 }: ChromeEditorModalProps) {
-  const router = useRouter();
-  const [site, setSite] = useState<ChromeSiteData>(initialSite);
+  const { dirtyFields, publishedOverlay, updateField } = useEditor();
+
+  function readDraft<T>(file: string, path: string, fallback: T): T {
+    const key = `${file}::${path}`;
+    const entry = dirtyFields[key] ?? publishedOverlay[key];
+    return entry !== undefined ? (entry.value as T) : fallback;
+  }
+
+  const [site, setSite] = useState<ChromeSiteData>(() => ({
+    name: readDraft("siteSettings.json", "name", initialSite.name),
+    headerSubtitle: readDraft("siteSettings.json", "headerSubtitle", initialSite.headerSubtitle),
+    logoHeader: readDraft("siteSettings.json", "logoHeader", initialSite.logoHeader),
+    logoFooter: readDraft("siteSettings.json", "logoFooter", initialSite.logoFooter),
+    logoAlt: readDraft("siteSettings.json", "logoAlt", initialSite.logoAlt),
+    phone: readDraft("siteSettings.json", "phone", initialSite.phone),
+    phoneHref: readDraft("siteSettings.json", "phoneHref", initialSite.phoneHref),
+    email: readDraft("siteSettings.json", "email", initialSite.email),
+    address: readDraft("siteSettings.json", "address", initialSite.address),
+    hours: readDraft("siteSettings.json", "hours", initialSite.hours),
+    footerText: readDraft("siteSettings.json", "footerText", initialSite.footerText),
+    copyrightText: readDraft("siteSettings.json", "copyrightText", initialSite.copyrightText),
+  }));
+
+  const [nav, setNav] = useState<ChromeNavData>(() => ({
+    headerLinks: readDraft("navigation.json", "headerLinks", initialNav.headerLinks),
+    footerNavTitle: readDraft("navigation.json", "footerNavTitle", initialNav.footerNavTitle),
+    footerContactTitle: readDraft("navigation.json", "footerContactTitle", initialNav.footerContactTitle),
+    footerLinks: readDraft("navigation.json", "footerLinks", initialNav.footerLinks),
+  }));
+
   const [linkKeys, setLinkKeys] = useState<Record<"headerLinks" | "footerLinks", string[]>>(() => ({
-    headerLinks: initialNav.headerLinks.map((_, i) => `h-${i}`),
-    footerLinks: initialNav.footerLinks.map((_, i) => `f-${i}`),
+    headerLinks: nav.headerLinks.map((_, i) => `h-${i}`),
+    footerLinks: nav.footerLinks.map((_, i) => `f-${i}`),
   }));
   const nextKeyRef = useRef(
-    initialNav.headerLinks.length + initialNav.footerLinks.length
+    nav.headerLinks.length + nav.footerLinks.length
   );
-  const [nav, setNav] = useState<ChromeNavData>(initialNav);
-  const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
@@ -174,7 +200,7 @@ export function ChromeEditorModal({
     }
   }
 
-  async function handleSave() {
+  function handleSave() {
     for (const link of links) {
       if (!link.label.trim()) {
         setError("Chaque lien doit avoir un libellé.");
@@ -195,52 +221,40 @@ export function ChromeEditorModal({
       setError("Le numéro de téléphone doit contenir des chiffres.");
       return;
     }
-    setSaving(true);
-    setError(null);
-    try {
-      const changes = isHeader
-        ? [
-            { file: "siteSettings.json", path: "logoHeader", value: site.logoHeader },
-            { file: "siteSettings.json", path: "logoAlt", value: site.logoAlt },
-            { file: "siteSettings.json", path: "name", value: site.name },
-            { file: "siteSettings.json", path: "headerSubtitle", value: site.headerSubtitle },
-            { file: "siteSettings.json", path: "phone", value: site.phone },
-            { file: "siteSettings.json", path: "phoneHref", value: cleanPhoneHref },
-            { file: "navigation.json", path: "headerLinks", value: nav.headerLinks },
-          ]
-        : [
-            { file: "siteSettings.json", path: "logoFooter", value: site.logoFooter },
-            { file: "siteSettings.json", path: "name", value: site.name },
-            { file: "siteSettings.json", path: "footerText", value: site.footerText },
-            { file: "siteSettings.json", path: "phone", value: site.phone },
-            { file: "siteSettings.json", path: "phoneHref", value: cleanPhoneHref },
-            { file: "siteSettings.json", path: "hours", value: site.hours },
-            { file: "siteSettings.json", path: "address", value: site.address },
-            { file: "siteSettings.json", path: "email", value: site.email },
-            { file: "siteSettings.json", path: "copyrightText", value: site.copyrightText },
-            { file: "navigation.json", path: "footerNavTitle", value: nav.footerNavTitle },
-            { file: "navigation.json", path: "footerContactTitle", value: nav.footerContactTitle },
-            { file: "navigation.json", path: "footerLinks", value: nav.footerLinks },
-          ];
 
-      const res = await fetch("/api/lfdev-cms/save", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ changes }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(data.error || "Erreur lors de la sauvegarde.");
-        setSaving(false);
-        return;
+    setError(null);
+    const changes: Array<{ file: string; path: string; value: unknown; initial: unknown }> = isHeader
+      ? [
+          { file: "siteSettings.json", path: "logoHeader", value: site.logoHeader, initial: initialSite.logoHeader },
+          { file: "siteSettings.json", path: "logoAlt", value: site.logoAlt, initial: initialSite.logoAlt },
+          { file: "siteSettings.json", path: "name", value: site.name, initial: initialSite.name },
+          { file: "siteSettings.json", path: "headerSubtitle", value: site.headerSubtitle, initial: initialSite.headerSubtitle },
+          { file: "siteSettings.json", path: "phone", value: site.phone, initial: initialSite.phone },
+          { file: "siteSettings.json", path: "phoneHref", value: cleanPhoneHref, initial: initialSite.phoneHref },
+          { file: "navigation.json", path: "headerLinks", value: nav.headerLinks, initial: initialNav.headerLinks },
+        ]
+      : [
+          { file: "siteSettings.json", path: "logoFooter", value: site.logoFooter, initial: initialSite.logoFooter },
+          { file: "siteSettings.json", path: "name", value: site.name, initial: initialSite.name },
+          { file: "siteSettings.json", path: "footerText", value: site.footerText, initial: initialSite.footerText },
+          { file: "siteSettings.json", path: "phone", value: site.phone, initial: initialSite.phone },
+          { file: "siteSettings.json", path: "phoneHref", value: cleanPhoneHref, initial: initialSite.phoneHref },
+          { file: "siteSettings.json", path: "hours", value: site.hours, initial: initialSite.hours },
+          { file: "siteSettings.json", path: "address", value: site.address, initial: initialSite.address },
+          { file: "siteSettings.json", path: "email", value: site.email, initial: initialSite.email },
+          { file: "siteSettings.json", path: "copyrightText", value: site.copyrightText, initial: initialSite.copyrightText },
+          { file: "navigation.json", path: "footerNavTitle", value: nav.footerNavTitle, initial: initialNav.footerNavTitle },
+          { file: "navigation.json", path: "footerContactTitle", value: nav.footerContactTitle, initial: initialNav.footerContactTitle },
+          { file: "navigation.json", path: "footerLinks", value: nav.footerLinks, initial: initialNav.footerLinks },
+        ];
+
+    for (const ch of changes) {
+      const currentDraft = readDraft(ch.file, ch.path, ch.initial);
+      if (JSON.stringify(ch.value) !== JSON.stringify(currentDraft)) {
+        updateField(ch.file, ch.path, ch.value);
       }
-      router.refresh();
-      onClose();
-    } catch {
-      setError("Impossible de contacter le serveur.");
-    } finally {
-      setSaving(false);
     }
+    onClose();
   }
 
   return (
@@ -519,7 +533,7 @@ export function ChromeEditorModal({
 
         <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
           <p className="text-[11px] text-slate-500">
-            Enregistre et met en ligne directement en 1 seul commit.
+            Ajouté au brouillon — cliquez sur « Mettre en ligne — Publier » pour publier.
           </p>
           <div className="flex items-center gap-2">
           <button
@@ -532,11 +546,10 @@ export function ChromeEditorModal({
           <button
             type="button"
             onClick={handleSave}
-            disabled={saving}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#2ca5da] px-4 py-2 text-xs font-bold text-white hover:bg-[#2390c0] disabled:opacity-60"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#2ca5da] px-4 py-2 text-xs font-bold text-white hover:bg-[#2390c0]"
           >
             <Save className="h-3.5 w-3.5" />
-            {saving ? "Enregistrement..." : "Enregistrer"}
+            Enregistrer
           </button>
           </div>
         </div>
