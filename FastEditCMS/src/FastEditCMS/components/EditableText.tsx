@@ -13,13 +13,25 @@ export interface EditableTextProps {
   className?: string;
   label?: string;
   allowFormatting?: boolean;
+  allowBlockHtml?: boolean;
   maxLength?: number;
   required?: boolean;
 }
 
-const HAS_HTML_REGEX = /<(b|strong|i|em|u|font|span)\b/i;
+const HAS_HTML_REGEX = /<(b|strong|i|em|u|font|span|p|h2|h3|h4|ul|ol|li|br|blockquote|a)\b/i;
+const BLOCK_TAGS = new Set([
+  "p",
+  "h2",
+  "h3",
+  "h4",
+  "ul",
+  "ol",
+  "li",
+  "br",
+  "blockquote",
+]);
 
-function sanitizeInlineHtml(html: string): string {
+function sanitizeInlineHtml(html: string, allowBlockHtml = false): string {
   return html
     .replace(/<script[\s\S]*?<\/script>/gi, "")
     .replace(/<style[\s\S]*?<\/style>/gi, "")
@@ -38,6 +50,26 @@ function sanitizeInlineHtml(html: string): string {
           tag === "u"
         ) {
           return isClosing ? `</${tag}>` : `<${tag}>`;
+        }
+        if (allowBlockHtml && BLOCK_TAGS.has(tag)) {
+          if (tag === "br") return "<br />";
+          return isClosing ? `</${tag}>` : `<${tag}>`;
+        }
+        if (allowBlockHtml && tag === "a") {
+          if (isClosing) return "</a>";
+          const hrefMatch = rawAttrs.match(
+            /href\s*=\s*["']([^"']+)["']/i
+          );
+          const href = hrefMatch ? hrefMatch[1].trim() : "";
+          const safeHref =
+            href.startsWith("https://") ||
+            href.startsWith("http://") ||
+            href.startsWith("/") ||
+            href.startsWith("mailto:") ||
+            href.startsWith("tel:")
+              ? href
+              : "#";
+          return `<a href="${safeHref}">`;
         }
         if (tag === "font") {
           if (isClosing) return "</font>";
@@ -91,6 +123,7 @@ export function EditableText({
   className = "",
   label,
   allowFormatting = false,
+  allowBlockHtml = false,
   maxLength,
   required = false,
 }: EditableTextProps) {
@@ -119,8 +152,8 @@ export function EditableText({
   useEffect(() => {
     if (!ref.current) return;
     if (document.activeElement === ref.current) return;
-    if (allowFormatting && HAS_HTML_REGEX.test(displayValue)) {
-      const clean = sanitizeInlineHtml(displayValue);
+    if ((allowFormatting || allowBlockHtml) && HAS_HTML_REGEX.test(displayValue)) {
+      const clean = sanitizeInlineHtml(displayValue, allowBlockHtml);
       if (ref.current.innerHTML !== clean) {
         ref.current.innerHTML = clean;
       }
@@ -128,14 +161,16 @@ export function EditableText({
       ref.current.textContent = displayValue;
     }
     setCharCount((ref.current.textContent ?? "").length);
-  }, [displayValue, resetVersion, allowFormatting]);
+  }, [displayValue, resetVersion, allowFormatting, allowBlockHtml]);
 
   if (!isEditMode) {
-    if (allowFormatting && HAS_HTML_REGEX.test(displayValue)) {
+    if ((allowFormatting || allowBlockHtml) && HAS_HTML_REGEX.test(displayValue)) {
       return (
         <Tag
           className={className}
-          dangerouslySetInnerHTML={{ __html: sanitizeInlineHtml(displayValue) }}
+          dangerouslySetInnerHTML={{
+            __html: sanitizeInlineHtml(displayValue, allowBlockHtml),
+          }}
         />
       );
     }
@@ -160,7 +195,7 @@ export function EditableText({
       }
     }
     document.execCommand(command, false, commandValue);
-    const html = sanitizeInlineHtml(ref.current.innerHTML);
+    const html = sanitizeInlineHtml(ref.current.innerHTML, allowBlockHtml);
     updateField(file, path, html);
   }
 
@@ -343,9 +378,9 @@ export function EditableText({
           const text = e.currentTarget.textContent ?? "";
           setCharCount(text.length);
           if (required && !text.trim()) return;
-          const nextValue = allowFormatting
+          const nextValue = allowFormatting || allowBlockHtml
             ? HAS_HTML_REGEX.test(e.currentTarget.innerHTML)
-              ? sanitizeInlineHtml(e.currentTarget.innerHTML)
+              ? sanitizeInlineHtml(e.currentTarget.innerHTML, allowBlockHtml)
               : text
             : text;
           updateField(file, path, nextValue);

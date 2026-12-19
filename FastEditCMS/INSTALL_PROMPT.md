@@ -28,6 +28,7 @@ Installer notre mini-CMS autonome **`lfdev-cms`** depuis le dossier `FastEditCMS
    - `src/app/api/lfdev-cms/**`
    - `src/app/api/mcp/**`
    - `src/app/.well-known/**`
+   - Copie aussi `FastEditCMS/.github/workflows/update-fasteditcms.yml` dans `.github/workflows/update-fasteditcms.yml` à la racine du projet pour activer les mises à jour hebdomadaires automatiques (vérifiées par `tsc` + `build` avant tout push).
 3. Ajoute les en-têtes de sécurité HTTP dans `next.config.*` (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`).
 4. Ajoute `FastEditCMS` dans `exclude` de `tsconfig.json` (ou supprime le dossier une fois copié).
 

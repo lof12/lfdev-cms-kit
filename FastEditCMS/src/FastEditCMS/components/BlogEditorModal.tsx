@@ -189,7 +189,7 @@ export function BlogEditorModal({
                     key={article.id}
                     className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-3.5"
                   >
-                    <div className="grid gap-2.5 sm:grid-cols-2">
+                    <div className="grid gap-2.5 sm:grid-cols-[1fr_180px]">
                       <label className="block space-y-1">
                         <span className="text-[11px] font-semibold text-slate-500">
                           Titre
@@ -209,6 +209,31 @@ export function BlogEditorModal({
 
                       <label className="block space-y-1">
                         <span className="text-[11px] font-semibold text-slate-500">
+                          Catégorie
+                        </span>
+                        <select
+                          value={article.category}
+                          onChange={(e) =>
+                            handleArticleFieldChange(
+                              article.id,
+                              "category",
+                              e.target.value
+                            )
+                          }
+                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 outline-none focus:border-[#2ca5da]"
+                        >
+                          {categories.map((cat) => (
+                            <option key={cat} value={cat}>
+                              {cat}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+
+                    <div className="flex flex-wrap items-end justify-between gap-2.5">
+                      <label className="block flex-1 space-y-1">
+                        <span className="text-[11px] font-semibold text-slate-500">
                           Slug (URL)
                         </span>
                         <input
@@ -223,35 +248,10 @@ export function BlogEditorModal({
                           className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 outline-none focus:border-[#2ca5da]"
                         />
                       </label>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <label className="flex items-center gap-2">
-                        <span className="text-[11px] font-semibold text-slate-500">
-                          Catégorie
-                        </span>
-                        <select
-                          value={article.category}
-                          onChange={(e) =>
-                            handleArticleFieldChange(
-                              article.id,
-                              "category",
-                              e.target.value
-                            )
-                          }
-                          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none focus:border-[#2ca5da]"
-                        >
-                          {categories.map((cat) => (
-                            <option key={cat} value={cat}>
-                              {cat}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
 
                       <a
                         href={`/blog/${article.slug}`}
-                        className="text-xs font-semibold text-[#2ca5da] hover:underline"
+                        className="mb-1.5 shrink-0 text-xs font-semibold text-[#2ca5da] hover:underline"
                       >
                         Modifier l&apos;article →
                       </a>
