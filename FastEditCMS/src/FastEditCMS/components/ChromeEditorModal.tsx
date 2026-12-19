@@ -64,6 +64,13 @@ export function ChromeEditorModal({
 }: ChromeEditorModalProps) {
   const router = useRouter();
   const [site, setSite] = useState<ChromeSiteData>(initialSite);
+  const [linkKeys, setLinkKeys] = useState<Record<"headerLinks" | "footerLinks", string[]>>(() => ({
+    headerLinks: initialNav.headerLinks.map((_, i) => `h-${i}`),
+    footerLinks: initialNav.footerLinks.map((_, i) => `f-${i}`),
+  }));
+  const nextKeyRef = useRef(
+    initialNav.headerLinks.length + initialNav.footerLinks.length
+  );
   const [nav, setNav] = useState<ChromeNavData>(initialNav);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -77,12 +84,7 @@ export function ChromeEditorModal({
   const links = nav[linksKey];
 
   function moveLink(index: number, direction: -1 | 1) {
-    const target = index + direction;
-    if (target < 0 || target >= links.length) return;
-    const next = [...links];
-    const [moved] = next.splice(index, 1);
-    next.splice(target, 0, moved);
-    setNav((prev) => ({ ...prev, [linksKey]: next }));
+    reorderLink(index, index + direction);
   }
 
   function reorderLink(fromIndex: number, toIndex: number) {
@@ -99,6 +101,12 @@ export function ChromeEditorModal({
     const [moved] = next.splice(fromIndex, 1);
     next.splice(toIndex, 0, moved);
     setNav((prev) => ({ ...prev, [linksKey]: next }));
+    setLinkKeys((prev) => {
+      const nextK = [...prev[linksKey]];
+      const [movedK] = nextK.splice(fromIndex, 1);
+      nextK.splice(toIndex, 0, movedK);
+      return { ...prev, [linksKey]: nextK };
+    });
   }
 
   function updateLink(index: number, field: "label" | "href", value: string) {
@@ -109,9 +117,14 @@ export function ChromeEditorModal({
   }
 
   function addLink() {
+    const id = `link-${nextKeyRef.current++}`;
     setNav((prev) => ({
       ...prev,
       [linksKey]: [...prev[linksKey], { label: "Nouveau lien", href: "/" }],
+    }));
+    setLinkKeys((prev) => ({
+      ...prev,
+      [linksKey]: [...prev[linksKey], id],
     }));
   }
 
@@ -123,6 +136,10 @@ export function ChromeEditorModal({
     }
     setError(null);
     setNav((prev) => ({
+      ...prev,
+      [linksKey]: prev[linksKey].filter((_, i) => i !== index),
+    }));
+    setLinkKeys((prev) => ({
       ...prev,
       [linksKey]: prev[linksKey].filter((_, i) => i !== index),
     }));
@@ -264,7 +281,7 @@ export function ChromeEditorModal({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/avif"
                 onChange={handleLogoUpload}
                 className="hidden"
               />
@@ -407,7 +424,7 @@ export function ChromeEditorModal({
                 const isDragOver = dragOverIndex === idx && dragIndex !== idx;
                 return (
                   <div
-                    key={idx}
+                    key={linkKeys[linksKey][idx] ?? idx}
                     draggable
                     onDragStart={(e) => {
                       setDragIndex(idx);
@@ -500,7 +517,11 @@ export function ChromeEditorModal({
           </div>
         )}
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+        <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
+          <p className="text-[11px] text-slate-500">
+            Enregistre et met en ligne directement en 1 seul commit.
+          </p>
+          <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={onClose}
@@ -517,6 +538,7 @@ export function ChromeEditorModal({
             <Save className="h-3.5 w-3.5" />
             {saving ? "Enregistrement..." : "Enregistrer"}
           </button>
+          </div>
         </div>
       </div>
     </div>

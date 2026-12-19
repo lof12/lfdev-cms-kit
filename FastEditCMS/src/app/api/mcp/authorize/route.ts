@@ -8,6 +8,8 @@ import {
   escapeHtml,
   getClientIp,
   recordAuthFailure,
+  unauthorizedOriginResponse,
+  verifySameOrigin,
 } from "@/FastEditCMS/security";
 
 function getSigningSecret(): string {
@@ -36,11 +38,23 @@ function isAllowedRedirectUri(raw: string): boolean {
   }
 }
 
-function createAuthCode(clientId: string, redirectUri: string): string {
+function createAuthCode(
+  clientId: string,
+  redirectUri: string,
+  codeChallenge: string,
+  codeChallengeMethod: string
+): string {
   const exp = Math.floor(Date.now() / 1000) + 300;
   const nonce = crypto.randomBytes(8).toString("base64url");
   const payload = Buffer.from(
-    JSON.stringify({ cid: clientId, ru: redirectUri, exp, n: nonce })
+    JSON.stringify({
+      cid: clientId,
+      ru: redirectUri,
+      cc: codeChallenge,
+      ccm: codeChallengeMethod || "plain",
+      exp,
+      n: nonce,
+    })
   ).toString("base64url");
   const sig = crypto
     .createHmac("sha256", getSigningSecret())
@@ -54,6 +68,10 @@ export async function GET(req: NextRequest) {
   const clientId = escapeHtml(searchParams.get("client_id") || "");
   const redirectUriRaw = searchParams.get("redirect_uri") || "";
   const state = escapeHtml(searchParams.get("state") || "");
+  const codeChallenge = escapeHtml(searchParams.get("code_challenge") || "");
+  const codeChallengeMethod = escapeHtml(
+    searchParams.get("code_challenge_method") || "plain"
+  );
 
   if (redirectUriRaw && !isAllowedRedirectUri(redirectUriRaw)) {
     return NextResponse.json(
@@ -88,6 +106,8 @@ export async function GET(req: NextRequest) {
       <input type="hidden" name="client_id" value="${clientId}" />
       <input type="hidden" name="redirect_uri" value="${redirectUri}" />
       <input type="hidden" name="state" value="${state}" />
+      <input type="hidden" name="code_challenge" value="${codeChallenge}" />
+      <input type="hidden" name="code_challenge_method" value="${codeChallengeMethod}" />
       <label for="password">Mot de passe éditeur</label>
       <input id="password" name="password" type="password" required autofocus placeholder="Mot de passe" />
       <button type="submit">Autoriser la connexion</button>
@@ -102,6 +122,10 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!verifySameOrigin(req)) {
+    return unauthorizedOriginResponse();
+  }
+
   const ip = getClientIp(req);
   const rl = await checkAuthRateLimit(ip);
   if (!rl.allowed) {
@@ -116,6 +140,10 @@ export async function POST(req: NextRequest) {
   const clientId = String(form.get("client_id") || "");
   const redirectUri = String(form.get("redirect_uri") || "");
   const state = String(form.get("state") || "");
+  const codeChallenge = String(form.get("code_challenge") || "");
+  const codeChallengeMethod = String(
+    form.get("code_challenge_method") || "plain"
+  );
 
   if (!redirectUri || !isAllowedRedirectUri(redirectUri)) {
     return NextResponse.json(
@@ -135,7 +163,12 @@ export async function POST(req: NextRequest) {
   }
 
   await clearAuthFailures(ip);
-  const code = createAuthCode(clientId, redirectUri);
+  const code = createAuthCode(
+    clientId,
+    redirectUri,
+    codeChallenge,
+    codeChallengeMethod
+  );
   const url = new URL(redirectUri);
   url.searchParams.set("code", code);
   if (state) url.searchParams.set("state", state);

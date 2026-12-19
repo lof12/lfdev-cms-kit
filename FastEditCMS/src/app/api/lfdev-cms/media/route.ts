@@ -1,17 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/FastEditCMS/auth";
-
-const ALLOWED_EXTENSIONS = new Set([
-  ".png",
-  ".jpg",
-  ".jpeg",
-  ".webp",
-  ".gif",
-  ".avif",
-  ".svg",
-]);
+import { listMediaFiles } from "@/FastEditCMS/storage";
 
 export async function GET(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
@@ -20,23 +9,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const mediaDir = path.join(process.cwd(), "public", "media");
-    if (!fs.existsSync(mediaDir)) {
-      return NextResponse.json({ files: [] });
-    }
-    const entries = fs.readdirSync(mediaDir, { withFileTypes: true });
-    const files = entries
-      .filter((e) => {
-        if (!e.isFile()) return false;
-        const ext = path.extname(e.name).toLowerCase();
-        return ALLOWED_EXTENSIONS.has(ext);
-      })
-      .map((e) => ({
-        name: e.name,
-        url: `/media/${e.name}`,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-
+    const files = await listMediaFiles();
     return NextResponse.json({ files });
   } catch (err) {
     const message =

@@ -8,7 +8,7 @@ const ALLOWED_CONTENT_PREFIX = "src/content/";
 const ALLOWED_MEDIA_PREFIX = "public/media/";
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 Mo
 
-const ALLOWED_IMAGE_EXTENSIONS = new Set([
+export const ALLOWED_IMAGE_EXTENSIONS = new Set([
   ".png",
   ".jpg",
   ".jpeg",
@@ -218,6 +218,132 @@ export async function writeContentJson(
   }
 }
 
+export async function writeMultipleContentJson(
+  entries: Array<{ file: string; data: Record<string, unknown> }>,
+  commitMessage?: string
+): Promise<void> {
+  if (entries.length === 0) return;
+  for (const entry of entries) {
+    if (!isValidContentPath(entry.file)) {
+      throw new Error(`Chemin de contenu non autorisé : ${entry.file}`);
+    }
+    if (hasForbiddenKeys(entry.data)) {
+      throw new Error(
+        "Clés JSON interdites détectées (protection prototype pollution)."
+      );
+    }
+  }
+
+  if (entries.length === 1) {
+    await writeContentJson(entries[0].file, entries[0].data, commitMessage);
+    return;
+  }
+
+  if (isDev()) {
+    for (const entry of entries) {
+      await writeContentJson(entry.file, entry.data, commitMessage);
+    }
+    return;
+  }
+
+  // Commit atomique unique via l'API Git Data (1 seul commit = 1 seul rebuild Vercel)
+  const { branch } = getGitHubConfig();
+  const refRes = await githubRequest(
+    `/git/ref/heads/${encodeURIComponent(branch)}`
+  );
+  if (!refRes.ok) {
+    throw new Error(`Impossible de lire la branche ${branch} (HTTP ${refRes.status}).`);
+  }
+  const refData = (await refRes.json()) as { object: { sha: string } };
+  const parentSha = refData.object.sha;
+
+  const commitRes = await githubRequest(`/git/commits/${parentSha}`);
+  if (!commitRes.ok) {
+    throw new Error(`Impossible de lire le commit parent (HTTP ${commitRes.status}).`);
+  }
+  const commitData = (await commitRes.json()) as { tree: { sha: string } };
+
+  const treeRes = await githubRequest("/git/trees", {
+    method: "POST",
+    body: JSON.stringify({
+      base_tree: commitData.tree.sha,
+      tree: entries.map((entry) => ({
+        path: `${ALLOWED_CONTENT_PREFIX}${entry.file}`,
+        mode: "100644",
+        type: "blob",
+        content: JSON.stringify(entry.data, null, 2) + "\n",
+      })),
+    }),
+  });
+  if (!treeRes.ok) {
+    const text = await treeRes.text();
+    throw new Error(`Échec de création de l'arbre Git (HTTP ${treeRes.status}) : ${text}`);
+  }
+  const newTree = (await treeRes.json()) as { sha: string };
+
+  const newCommitRes = await githubRequest("/git/commits", {
+    method: "POST",
+    body: JSON.stringify({
+      message:
+        commitMessage ||
+        `lfdev-cms: mise à jour de ${entries.length} fichier(s)`,
+      tree: newTree.sha,
+      parents: [parentSha],
+    }),
+  });
+  if (!newCommitRes.ok) {
+    const text = await newCommitRes.text();
+    throw new Error(`Échec de création du commit Git (HTTP ${newCommitRes.status}) : ${text}`);
+  }
+  const newCommit = (await newCommitRes.json()) as { sha: string };
+
+  const updateRefRes = await githubRequest(
+    `/git/refs/heads/${encodeURIComponent(branch)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ sha: newCommit.sha, force: false }),
+    }
+  );
+  if (!updateRefRes.ok) {
+    const text = await updateRefRes.text();
+    throw new Error(`Échec de mise à jour de la branche ${branch} (HTTP ${updateRefRes.status}) : ${text}`);
+  }
+}
+
+export async function listMediaFiles(): Promise<
+  Array<{ name: string; url: string }>
+> {
+  if (isDev()) {
+    const mediaDir = path.join(process.cwd(), "public", "media");
+    if (!fs.existsSync(mediaDir)) return [];
+    return fs
+      .readdirSync(mediaDir, { withFileTypes: true })
+      .filter((e) => {
+        if (!e.isFile()) return false;
+        return ALLOWED_IMAGE_EXTENSIONS.has(path.extname(e.name).toLowerCase());
+      })
+      .map((e) => ({ name: e.name, url: `/media/${e.name}` }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  const { branch } = getGitHubConfig();
+  const res = await githubRequest(
+    `/contents/${ALLOWED_MEDIA_PREFIX.slice(0, -1)}?ref=${encodeURIComponent(branch)}`
+  );
+  if (res.status === 404) return [];
+  if (!res.ok) {
+    throw new Error(`Impossible de lister les médias (HTTP ${res.status}).`);
+  }
+  const entries = (await res.json()) as Array<{ name: string; type: string }>;
+  return entries
+    .filter((e) => {
+      if (e.type !== "file") return false;
+      return ALLOWED_IMAGE_EXTENSIONS.has(path.extname(e.name).toLowerCase());
+    })
+    .map((e) => ({ name: e.name, url: `/media/${e.name}` }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export async function saveMediaFile(
   filename: string,
   buffer: Buffer
@@ -338,7 +464,7 @@ export function setNestedValue(
   }
   if (Array.isArray(current)) {
     const idx = Number(last);
-    if (!Number.isInteger(idx) || idx < 0) {
+    if (!Number.isInteger(idx) || idx < 0 || idx > current.length) {
       throw new Error(`Index invalide dans ${dotPath}`);
     }
     current[idx] = value;

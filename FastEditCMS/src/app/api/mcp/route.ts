@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   hasForbiddenKeys,
-  isSafePublicHttpsUrl,
+  isSafePublicHttpsUrlWithDns,
   timingSafeEqualStr,
 } from "@/FastEditCMS/security";
 import {
@@ -80,7 +80,7 @@ function normalizeContentFilename(raw: unknown): string {
 }
 
 async function downloadSafeImageBuffer(imageUrl: string): Promise<Buffer> {
-  if (!isSafePublicHttpsUrl(imageUrl)) {
+  if (!(await isSafePublicHttpsUrlWithDns(imageUrl))) {
     throw new Error(
       "URL refusée (protection SSRF). Seules les URL publiques https:// sont autorisées."
     );

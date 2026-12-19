@@ -109,8 +109,14 @@ export function EditableIcon({
   className = "h-8 w-8 text-[#062462]",
   label,
 }: EditableIconProps) {
-  const { isEditMode, updateField } = useEditor();
-  const [selected, setSelected] = useState(value || fallback);
+  const { isEditMode, dirtyFields, publishedOverlay, updateField } =
+    useEditor();
+  const key = `${file}::${path}`;
+  const draftValue = dirtyFields[key]?.value ?? publishedOverlay[key]?.value;
+  const selected =
+    typeof draftValue === "string" && draftValue
+      ? draftValue
+      : value || fallback;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [fullIcons, setFullIcons] = useState<Record<string, LucideIcon> | null>(
@@ -207,7 +213,6 @@ export function EditableIcon({
                   type="button"
                   title={name}
                   onClick={() => {
-                    setSelected(name);
                     updateField(file, path, name);
                     setOpen(false);
                   }}

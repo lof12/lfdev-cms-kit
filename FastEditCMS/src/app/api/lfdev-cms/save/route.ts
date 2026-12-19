@@ -9,7 +9,7 @@ import {
   isValidContentPath,
   readContentJson,
   setNestedValue,
-  writeContentJson,
+  writeMultipleContentJson,
 } from "@/FastEditCMS/storage";
 
 const MAX_PAYLOAD_BYTES = 1024 * 1024; // 1 Mo
@@ -90,18 +90,22 @@ export async function POST(req: NextRequest) {
 
   try {
     const updatedFiles: string[] = [];
+    const entries: Array<{ file: string; data: Record<string, unknown> }> = [];
+    let totalChanges = 0;
     for (const [file, fileChanges] of byFile.entries()) {
       const json = await readContentJson(file);
       for (const ch of fileChanges) {
         setNestedValue(json, ch.path, ch.value);
       }
-      await writeContentJson(
-        file,
-        json,
-        `lfdev-cms: modification de ${file} (${fileChanges.length} champ(s))`
-      );
+      entries.push({ file, data: json });
       updatedFiles.push(file);
+      totalChanges += fileChanges.length;
     }
+    const message =
+      entries.length === 1
+        ? `lfdev-cms: modification de ${entries[0].file} (${totalChanges} champ(s))`
+        : `lfdev-cms: modification de ${entries.length} fichier(s) (${totalChanges} champ(s))`;
+    await writeMultipleContentJson(entries, message);
     return NextResponse.json({ ok: true, updatedFiles });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Erreur de sauvegarde.";

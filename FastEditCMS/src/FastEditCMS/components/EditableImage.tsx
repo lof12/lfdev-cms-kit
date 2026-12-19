@@ -45,6 +45,7 @@ export function EditableImage({
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [altOpen, setAltOpen] = useState(false);
   const [altText, setAltText] = useState(alt);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const effectiveAltPath = altPath || `${path}Alt`;
   const [mediaFiles, setMediaFiles] = useState<
     Array<{ name: string; url: string }>
@@ -66,15 +67,32 @@ export function EditableImage({
   const effectivePositionPath = positionPath || `${path}Position`;
   const effectiveZoomPath = zoomPath || `${path}Zoom`;
 
-  useEffect(() => {
-    setPreviewSrc(src);
-    setCoords(parsePosition(position));
-    setScale(typeof zoom === "number" && zoom >= 1 ? zoom : 1);
-  }, [src, position, zoom, resetVersion]);
-
   const draftSrc =
     dirtyFields[`${file}::${path}`]?.value ??
     publishedOverlay[`${file}::${path}`]?.value;
+  const draftPos =
+    dirtyFields[`${file}::${effectivePositionPath}`]?.value ??
+    publishedOverlay[`${file}::${effectivePositionPath}`]?.value;
+  const draftZoom =
+    dirtyFields[`${file}::${effectiveZoomPath}`]?.value ??
+    publishedOverlay[`${file}::${effectiveZoomPath}`]?.value;
+  const draftAlt =
+    dirtyFields[`${file}::${effectiveAltPath}`]?.value ??
+    publishedOverlay[`${file}::${effectiveAltPath}`]?.value;
+
+  useEffect(() => {
+    setPreviewSrc(typeof draftSrc === "string" && draftSrc ? draftSrc : src);
+    setCoords(
+      parsePosition(typeof draftPos === "string" ? draftPos : position)
+    );
+    const resolvedZoom = typeof draftZoom === "number" ? draftZoom : zoom;
+    setScale(
+      typeof resolvedZoom === "number" && resolvedZoom >= 1 ? resolvedZoom : 1
+    );
+    setAltText(typeof draftAlt === "string" ? draftAlt : alt);
+    setUploadError(null);
+  }, [src, position, zoom, alt, draftSrc, draftPos, draftZoom, draftAlt, resetVersion]);
+
   const effectiveSrc =
     typeof draftSrc === "string" && draftSrc ? draftSrc : previewSrc;
 
@@ -84,9 +102,6 @@ export function EditableImage({
     transformOrigin: objectPosition,
   };
 
-  const draftAlt =
-    dirtyFields[`${file}::${effectiveAltPath}`]?.value ??
-    publishedOverlay[`${file}::${effectiveAltPath}`]?.value;
   const effectiveAlt =
     typeof draftAlt === "string" && draftAlt.trim() ? draftAlt : altText;
 
@@ -107,6 +122,7 @@ export function EditableImage({
     const picked = e.target.files?.[0];
     if (!picked) return;
     setUploading(true);
+    setUploadError(null);
     try {
       const formData = new FormData();
       formData.append("file", picked);
@@ -114,11 +130,15 @@ export function EditableImage({
         method: "POST",
         body: formData,
       });
-      const data = (await res.json()) as { url?: string };
-      if (res.ok && data.url) {
-        setPreviewSrc(data.url);
-        updateField(file, path, data.url);
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setUploadError(data.error || "Erreur lors de l'envoi de l'image.");
+        return;
       }
+      setPreviewSrc(data.url);
+      updateField(file, path, data.url);
+    } catch {
+      setUploadError("Impossible de contacter le serveur pour l'upload.");
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -128,14 +148,20 @@ export function EditableImage({
   async function openLibrary() {
     setLibraryOpen(true);
     setLoadingMedia(true);
+    setUploadError(null);
     try {
       const res = await fetch("/api/lfdev-cms/media");
       const data = (await res.json()) as {
         files?: Array<{ name: string; url: string }>;
+        error?: string;
       };
       if (res.ok && Array.isArray(data.files)) {
         setMediaFiles(data.files);
+      } else {
+        setUploadError(data.error || "Impossible de charger la bibliothèque.");
       }
+    } catch {
+      setUploadError("Impossible de charger la bibliothèque médias.");
     } finally {
       setLoadingMedia(false);
     }
@@ -178,7 +204,7 @@ export function EditableImage({
     <div className="group relative inline-block w-full overflow-hidden">
       <img
         src={effectiveSrc}
-        alt={alt}
+        alt={effectiveAlt}
         draggable={false}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
@@ -193,7 +219,7 @@ export function EditableImage({
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/avif"
         onChange={handleFileChange}
         className="hidden"
       />
@@ -256,6 +282,26 @@ export function EditableImage({
           </>
         )}
       </div>
+
+      {uploadError && (
+        <div
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          className="absolute inset-x-2 bottom-2 z-40 flex items-center justify-between gap-2 rounded-lg border border-red-400/50 bg-red-950/90 px-3 py-1.5 text-[11px] font-semibold text-red-100 shadow-lg"
+        >
+          <span>{uploadError}</span>
+          <button
+            type="button"
+            onClick={() => setUploadError(null)}
+            className="cursor-pointer rounded p-0.5 text-red-200 hover:text-white"
+            aria-label="Fermer"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </div>
+      )}
 
       {altOpen && (
         <div
@@ -337,6 +383,10 @@ export function EditableImage({
             {loadingMedia ? (
               <p className="py-8 text-center text-xs text-slate-500">
                 Chargement des images...
+              </p>
+            ) : uploadError ? (
+              <p className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-center text-xs font-semibold text-red-700">
+                {uploadError}
               </p>
             ) : mediaFiles.length === 0 ? (
               <p className="py-8 text-center text-xs text-slate-500">

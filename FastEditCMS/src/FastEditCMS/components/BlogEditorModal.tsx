@@ -34,11 +34,28 @@ export function BlogEditorModal({
   blogFile = "articles.json",
   onClose,
 }: BlogEditorModalProps) {
-  const { updateField } = useEditor();
+  const { dirtyFields, publishedOverlay, updateField } = useEditor();
   const [tab, setTab] = useState<"articles" | "categories">("articles");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
-  const [articles, setArticles] = useState<BlogArticleEntry[]>(initialArticles);
+  const [articles, setArticles] = useState<
+    Array<BlogArticleEntry & { initialSlug: string }>
+  >(() =>
+    initialArticles.map((a, idx) => {
+      const readDraft = (field: "title" | "slug" | "category") => {
+        const key = `${blogFile}::${idx}.${field}`;
+        const v = dirtyFields[key]?.value ?? publishedOverlay[key]?.value;
+        return typeof v === "string" ? v : a[field];
+      };
+      return {
+        ...a,
+        initialSlug: a.slug,
+        title: readDraft("title"),
+        slug: readDraft("slug"),
+        category: readDraft("category"),
+      };
+    })
+  );
   const [categories, setCategories] = useState<string[]>(() => {
     const unique = new Set([
       ...initialCategories,
@@ -266,7 +283,7 @@ export function BlogEditorModal({
                       </p>
 
                       <a
-                        href={`/blog/${article.slug}`}
+                        href={`/blog/${article.initialSlug}`}
                         className="shrink-0 rounded-lg border border-[#2ca5da] bg-white px-3 py-1.5 text-xs font-semibold text-[#2ca5da] transition hover:bg-[#2ca5da]/10"
                       >
                         Modifier l&apos;article
@@ -297,6 +314,10 @@ export function BlogEditorModal({
                   Ajouter
                 </button>
               </div>
+
+              <p className="text-[11px] text-slate-500">
+                Astuce : une nouvelle catégorie est conservée dès qu&apos;au moins un article lui est assigné dans l&apos;onglet Articles.
+              </p>
 
               <div className="space-y-2">
                 {categories.map((cat, idx) => {

@@ -378,8 +378,9 @@ export function EditorBar({
               Êtes-vous sûr de vouloir quitter le mode Édition ?
             </h2>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
-              Pensez à mettre en ligne vos modifications si vous souhaitez les
-              publier avant de vous déconnecter.
+              {dirtyCount > 0
+                ? `Vous avez ${dirtyCount} modification${dirtyCount > 1 ? "s" : ""} non mise${dirtyCount > 1 ? "s" : ""} en ligne. Pensez à publier avant de vous déconnecter.`
+                : "Pensez à mettre en ligne vos modifications si vous souhaitez les publier avant de vous déconnecter."}
             </p>
             <div className="mt-6 flex items-center justify-end gap-2.5">
               <button

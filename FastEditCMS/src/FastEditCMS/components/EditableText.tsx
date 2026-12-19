@@ -51,6 +51,9 @@ function sanitizeInlineHtml(html: string, allowBlockHtml = false): string {
         ) {
           return isClosing ? `</${tag}>` : `<${tag}>`;
         }
+        if (allowBlockHtml && tag === "div") {
+          return isClosing ? "</p>" : "<p>";
+        }
         if (allowBlockHtml && BLOCK_TAGS.has(tag)) {
           if (tag === "br") return "<br />";
           return isClosing ? `</${tag}>` : `<${tag}>`;

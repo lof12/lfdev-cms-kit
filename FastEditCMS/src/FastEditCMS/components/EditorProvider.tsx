@@ -9,7 +9,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
 
 const DRAFT_STORAGE_KEY = "lfdev_cms_drafts_v1";
 
@@ -66,7 +65,6 @@ export function EditorProvider({
   initialEditMode: boolean;
   children: ReactNode;
 }) {
-  const router = useRouter();
   const [authEditMode, setAuthEditMode] = useState(initialEditMode);
   const [previewMode, setPreviewMode] = useState(false);
   const [dirtyFields, setDirtyFields] = useState<Record<string, DirtyChange>>(
@@ -258,19 +256,13 @@ export function EditorProvider({
     } finally {
       setSaving(false);
     }
-  }, [dirtyFields, router]);
+  }, [dirtyFields]);
 
   const togglePreview = useCallback(() => {
     setPreviewMode((prev) => !prev);
   }, []);
 
   const logout = useCallback(async () => {
-    if (dirtyCount > 0) {
-      const ok = window.confirm(
-        `Vous avez ${dirtyCount} modification(s) non mise(s) en ligne. Quitter le mode édition quand même ?`
-      );
-      if (!ok) return;
-    }
     await fetch("/api/lfdev-cms/auth", { method: "DELETE" });
     setDirtyFields({});
     setPublishedOverlay({});
@@ -283,7 +275,7 @@ export function EditorProvider({
       // Ignore
     }
     window.location.href = "/";
-  }, [dirtyCount, router]);
+  }, []);
 
   const clearMessage = useCallback(() => {
     setMessage(null);

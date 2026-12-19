@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
+import dns from "node:dns/promises";
+import type { NextRequest } from "next/server";
 
 // Comparaison constante résistante aux attaques temporelles (via hash SHA-256)
 export function timingSafeEqualStr(a: string, b: string): boolean {
@@ -162,7 +163,51 @@ export function hasForbiddenKeys(value: unknown, depth = 0): boolean {
   return false;
 }
 
-// Validation SSRF pour les téléchargements d'images depuis URL (MCP)
+function isPrivateOrReservedIp(ip: string): boolean {
+  const clean = ip.toLowerCase().replace(/^\[|\]$/g, "");
+  // IPv4-mapped IPv6 en notation décimale (::ffff:127.0.0.1) ou hexadécimale (::ffff:7f00:1)
+  let target = clean;
+  const v4MappedDec = clean.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  const v4MappedHex = clean.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+  if (v4MappedDec) {
+    target = v4MappedDec[1];
+  } else if (v4MappedHex) {
+    const hi = parseInt(v4MappedHex[1], 16);
+    const lo = parseInt(v4MappedHex[2], 16);
+    target = `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
+  }
+
+  // Bloque IPv4 privées / loopback / link-local / metadata cloud
+  const ipv4Match = target.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Match) {
+    const [, a, b] = ipv4Match.map(Number);
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      (a === 100 && b >= 64 && b <= 127)
+    );
+  }
+
+  // Bloque IPv6 loopback / unspecified / unique local / link-local
+  if (target === "::" || target === "::1") return true;
+  if (target.startsWith("fc") || target.startsWith("fd")) return true;
+  if (
+    target.startsWith("fe8") ||
+    target.startsWith("fe9") ||
+    target.startsWith("fea") ||
+    target.startsWith("feb")
+  ) {
+    return true;
+  }
+
+  return false;
+}
+
+// Validation SSRF synchrone (format URL + IP littérales IPv4/IPv6)
 export function isSafePublicHttpsUrl(rawUrl: string): boolean {
   let parsed: URL;
   try {
@@ -179,30 +224,32 @@ export function isSafePublicHttpsUrl(rawUrl: string): boolean {
     hostname.endsWith(".localhost") ||
     hostname.endsWith(".local") ||
     hostname.endsWith(".internal") ||
-    hostname === "::1" ||
     hostname === "0.0.0.0"
   ) {
     return false;
   }
 
-  // Bloque IPv4 privées / loopback / link-local / metadata cloud
-  const ipv4Match = hostname.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4Match) {
-    const [, a, b] = ipv4Match.map(Number);
-    if (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 100 && b >= 64 && b <= 127)
-    ) {
-      return false;
-    }
+  if (isPrivateOrReservedIp(hostname)) {
+    return false;
   }
 
   return true;
+}
+
+// Validation SSRF avec résolution DNS (protège contre DNS rebinding)
+export async function isSafePublicHttpsUrlWithDns(
+  rawUrl: string
+): Promise<boolean> {
+  if (!isSafePublicHttpsUrl(rawUrl)) return false;
+  try {
+    const { hostname } = new URL(rawUrl);
+    const cleanHost = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    const records = await dns.lookup(cleanHost, { all: true });
+    if (records.length === 0) return false;
+    return records.every((rec) => !isPrivateOrReservedIp(rec.address));
+  } catch {
+    return false;
+  }
 }
 
 // Validation des magic bytes des formats image autorisés (bloque SVG / exécutables déguisés)
@@ -257,7 +304,7 @@ export function escapeHtml(str: string): string {
 }
 
 export function unauthorizedOriginResponse() {
-  return NextResponse.json(
+  return Response.json(
     { error: "Requête refusée (origine non autorisée)." },
     { status: 403 }
   );
