@@ -37,6 +37,7 @@ export function BlogEditorModal({
   const { updateField } = useEditor();
   const [tab, setTab] = useState<"articles" | "categories">("articles");
   const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [articles, setArticles] = useState<BlogArticleEntry[]>(initialArticles);
   const [categories, setCategories] = useState<string[]>(() => {
     const unique = new Set([
@@ -102,19 +103,32 @@ export function BlogEditorModal({
 
   function handleArticleFieldChange(
     articleId: string | number,
-    field: "title" | "slug" | "category",
+    field: "title" | "category",
     value: string
   ) {
     const idx = articles.findIndex((a) => a.id === articleId);
     if (idx === -1) return;
-    const cleanValue = field === "slug" ? slugify(value) : value;
+    if (field === "title") {
+      const nextSlug = slugify(value);
+      setArticles((prev) =>
+        prev.map((a) =>
+          a.id === articleId ? { ...a, title: value, slug: nextSlug } : a
+        )
+      );
+      updateField(blogFile, `${idx}.title`, value);
+      updateField(blogFile, `${idx}.slug`, nextSlug);
+      return;
+    }
     setArticles((prev) =>
-      prev.map((a) => (a.id === articleId ? { ...a, [field]: cleanValue } : a))
+      prev.map((a) => (a.id === articleId ? { ...a, category: value } : a))
     );
-    updateField(blogFile, `${idx}.${field}`, cleanValue);
+    updateField(blogFile, `${idx}.category`, value);
   }
 
   const filtered = articles.filter((a) => {
+    if (selectedCategory !== "ALL" && a.category !== selectedCategory) {
+      return false;
+    }
     const q = search.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -176,12 +190,27 @@ export function BlogEditorModal({
         <div className="flex-1 overflow-y-auto p-6">
           {tab === "articles" ? (
             <div className="space-y-4">
-              <input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Rechercher un article, slug ou catégorie..."
-                className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-[#2ca5da]"
-              />
+              <div className="flex flex-col gap-2.5 sm:flex-row">
+                <input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Rechercher un article..."
+                  className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm outline-none focus:border-[#2ca5da]"
+                />
+                <select
+                  value={selectedCategory}
+                  onChange={(e) => setSelectedCategory(e.target.value)}
+                  aria-label="Filtrer par catégorie"
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 outline-none focus:border-[#2ca5da] sm:w-52"
+                >
+                  <option value="ALL">Toutes les catégories</option>
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
               <div className="space-y-3">
                 {filtered.map((article) => (
@@ -231,29 +260,16 @@ export function BlogEditorModal({
                       </label>
                     </div>
 
-                    <div className="flex flex-wrap items-end justify-between gap-2.5">
-                      <label className="block flex-1 space-y-1">
-                        <span className="text-[11px] font-semibold text-slate-500">
-                          Slug (URL)
-                        </span>
-                        <input
-                          value={article.slug}
-                          onChange={(e) =>
-                            handleArticleFieldChange(
-                              article.id,
-                              "slug",
-                              e.target.value
-                            )
-                          }
-                          className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-700 outline-none focus:border-[#2ca5da]"
-                        />
-                      </label>
+                    <div className="flex flex-wrap items-center justify-between gap-2.5 pt-0.5">
+                      <p className="min-w-0 truncate font-mono text-[11px] text-slate-400">
+                        /blog/{article.slug}
+                      </p>
 
                       <a
                         href={`/blog/${article.slug}`}
-                        className="mb-1.5 shrink-0 text-xs font-semibold text-[#2ca5da] hover:underline"
+                        className="shrink-0 rounded-lg border border-[#2ca5da] bg-white px-3 py-1.5 text-xs font-semibold text-[#2ca5da] transition hover:bg-[#2ca5da]/10"
                       >
-                        Modifier l&apos;article →
+                        Modifier l&apos;article
                       </a>
                     </div>
                   </div>
