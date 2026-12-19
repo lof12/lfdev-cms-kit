@@ -118,7 +118,7 @@ Ajoutez ces variables dans **Vercel → Votre projet → Settings → Environmen
 | `MCP_API_KEY` | Clé Bearer pour authentifier un assistant IA sur `/api/mcp` *(min. 24 car., alphanumérique / hex **sans caractères spéciaux***) | Chaîne aléatoire *(commande ci-dessous)* |
 | `MCP_OAUTH_CLIENT_ID` | *(Optionnel)* Identifiant OAuth2 pour ChatGPT / Claude / Gemini web *(sans espaces ni caractères spéciaux)* | Ex. `lfdev-cms-mcp` |
 | `MCP_OAUTH_CLIENT_SECRET` | *(Optionnel)* Secret OAuth2 *(min. 32 car., alphanumérique / hex **sans caractères spéciaux***) | Chaîne aléatoire *(commande ci-dessous)* |
-| `GITHUB_TOKEN` | Token d'accès pour enregistrer les modifications en commit sur GitHub | GitHub → **Settings → Developer settings → Personal access tokens → Fine-grained tokens** → sélectionner **uniquement ce repo** avec **Contents : Read and write** |
+| `GITHUB_TOKEN` | Token d'accès pour enregistrer les modifications en commit sur GitHub | GitHub → **Profil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token** → **Expiration : 1 year** → **Only select repositories** *(sélectionner ce repo)* → **Contents : Read and write** |
 | `GITHUB_OWNER` | Votre nom d'utilisateur ou d'organisation GitHub | Ex. `lof12` |
 | `GITHUB_REPO` | Nom exact du dépôt GitHub du site | Ex. `mon-site-client` |
 | `GITHUB_BRANCH` | Branche cible des commits *(optionnel, défaut `main`)* | `main` |

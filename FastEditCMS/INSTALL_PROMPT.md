@@ -52,6 +52,6 @@ Installer notre mini-CMS autonome **`lfdev-cms`** depuis le dossier `FastEditCMS
    - `MCP_API_KEY` : min. 24 car. (alphanumérique / hex **sans caractères spéciaux**)
    - `MCP_OAUTH_CLIENT_ID` *(optionnel)* : sans espaces ni caractères spéciaux (ex. `lfdev-cms-mcp`)
    - `MCP_OAUTH_CLIENT_SECRET` *(optionnel)* : min. 32 car. (alphanumérique / hex **sans caractères spéciaux**)
-   - `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH` (Fine-grained PAT limité à ce dépôt, **Contents : Read and write**)
+   - `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH` : pour créer `GITHUB_TOKEN` → **GitHub → Profil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Expiration : 1 year → Only select repositories** *(ce dépôt)* → **Contents : Read and write**
    - Et donne-lui la commande compatible Windows / macOS / Linux pour générer les clés aléatoires : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (à relancer une fois par secret).
 ```
