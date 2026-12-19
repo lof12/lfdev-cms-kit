@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { verifyPassword } from "@/lfdev-cms/auth";
+import { verifyPassword } from "@/FastEditCMS/auth";
 import {
   checkAuthRateLimit,
   clearAuthFailures,
@@ -8,7 +8,7 @@ import {
   escapeHtml,
   getClientIp,
   recordAuthFailure,
-} from "@/lfdev-cms/security";
+} from "@/FastEditCMS/security";
 
 function getSigningSecret(): string {
   const secret = process.env.EDITOR_SECRET?.trim() || "";

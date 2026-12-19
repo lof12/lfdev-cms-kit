@@ -1,4 +1,4 @@
-# Dépendances requises par `lfdev-cms-kit`
+# Dépendances requises par `FastEditCMS`
 
 Le kit est volontairement **ultra-léger** et n'ajoute aucune base de données ni service tiers payant.
 

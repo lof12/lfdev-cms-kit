@@ -3,7 +3,7 @@
  * Script d'auto-détection des routes, conteneurs sémantiques, titres et images
  * d'un projet Next.js (App Router) pour préparer le schéma `src/content/*.json`.
  *
- * Usage : node lfdev-cms-kit/scripts/scan-containers.mjs
+ * Usage : node FastEditCMS/scripts/scan-containers.mjs
  */
 import fs from "node:fs";
 import path from "node:path";

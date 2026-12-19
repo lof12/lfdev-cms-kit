@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lfdev-cms/auth";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/FastEditCMS/auth";
 
 const ALLOWED_EXTENSIONS = new Set([
   ".png",

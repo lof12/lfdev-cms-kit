@@ -1,16 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lfdev-cms/auth";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/FastEditCMS/auth";
 import {
   hasForbiddenKeys,
   unauthorizedOriginResponse,
   verifySameOrigin,
-} from "@/lfdev-cms/security";
+} from "@/FastEditCMS/security";
 import {
   isValidContentPath,
   readContentJson,
   setNestedValue,
   writeContentJson,
-} from "@/lfdev-cms/storage";
+} from "@/FastEditCMS/storage";
 
 const MAX_PAYLOAD_BYTES = 1024 * 1024; // 1 Mo
 

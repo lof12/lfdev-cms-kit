@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { delayMs, timingSafeEqualStr } from "@/lfdev-cms/security";
+import { delayMs, timingSafeEqualStr } from "@/FastEditCMS/security";
 
 function getSigningSecret(): string {
   const secret = process.env.EDITOR_SECRET?.trim() || "";

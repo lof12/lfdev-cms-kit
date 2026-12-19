@@ -55,7 +55,7 @@ FastEditCMS/
 ├── scripts/
 │   └── scan-containers.mjs
 └── src/
-    ├── lfdev-cms/
+    ├── FastEditCMS/
     │   ├── auth.ts
     │   ├── security.ts
     │   ├── storage.ts

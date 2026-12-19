@@ -1,15 +1,15 @@
-# Prompt d'installation clé en main — `lfdev-cms-kit`
+# Prompt d'installation clé en main — `FastEditCMS`
 
-Copie-colle le prompt ci-dessous dans **Antigravity** ou **Cursor** à la racine d'un nouveau projet Next.js (App Router + Tailwind CSS) après avoir copié le dossier `lfdev-cms-kit/`.
+Copie-colle le prompt ci-dessous dans **Antigravity** ou **Cursor** à la racine d'un nouveau projet Next.js (App Router + Tailwind CSS) après avoir copié le dossier `FastEditCMS/`.
 
 ---
 
 ```markdown
 ### Objectif
-Installer notre mini-CMS autonome **`lfdev-cms`** depuis le dossier `lfdev-cms-kit/` sur ce projet Next.js (App Router / Tailwind CSS), **sans base de données** et **sans service tiers payant**, avec édition visuelle inline (`/edit`) et connecteur MCP sécurisé (`/api/mcp`).
+Installer notre mini-CMS autonome **`lfdev-cms`** depuis le dossier `FastEditCMS/` sur ce projet Next.js (App Router / Tailwind CSS), **sans base de données** et **sans service tiers payant**, avec édition visuelle inline (`/edit`) et connecteur MCP sécurisé (`/api/mcp`).
 
 ### Étape 1 : Audit automatique du site cible (AVANT toute modification)
-1. Lance `node lfdev-cms-kit/scripts/scan-containers.mjs` et inspecte les fichiers dans `src/app/**` et `src/components/**`.
+1. Lance `node FastEditCMS/scripts/scan-containers.mjs` et inspecte les fichiers dans `src/app/**` et `src/components/**`.
 2. Identifie **tous** les conteneurs et sections du site :
    - Header, Footer, Navigation (liens et CTA)
    - Hero, grilles/cartes de services ou fonctionnalités, chiffres clés, engagements
@@ -19,16 +19,16 @@ Installer notre mini-CMS autonome **`lfdev-cms`** depuis le dossier `lfdev-cms-k
    - Toutes les images et métadonnées SEO (`title`, `description`)
 3. **Affiche-moi d'abord l'inventaire complet des conteneurs et zones détectés** (et ce qui doit rester verrouillé) avant de modifier les fichiers.
 
-### Étape 2 : Installation du cœur `lfdev-cms-kit/`
+### Étape 2 : Installation du cœur `FastEditCMS/`
 1. Vérifie que `lucide-react` est installé (`npm install lucide-react` si absent).
-2. Copie le contenu de `lfdev-cms-kit/src/` dans `src/` du projet cible :
-   - `src/lfdev-cms/**`
+2. Copie le contenu de `FastEditCMS/src/` dans `src/` du projet cible :
+   - `src/FastEditCMS/**`
    - `src/app/edit/page.tsx`
    - `src/app/api/lfdev-cms/**`
    - `src/app/api/mcp/**`
    - `src/app/.well-known/**`
 3. Ajoute les en-têtes de sécurité HTTP dans `next.config.*` (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`).
-4. Ajoute `lfdev-cms-kit` dans `exclude` de `tsconfig.json` (ou supprime le dossier une fois copié).
+4. Ajoute `FastEditCMS` dans `exclude` de `tsconfig.json` (ou supprime le dossier une fois copié).
 
 ### Étape 3 : Schéma `src/content/` sur mesure
 1. Crée les fichiers JSON dans `src/content/` adaptés aux conteneurs **réellement détectés** (pas de schéma générique rigide), pré-remplis avec les **vrais textes et chemins d'images actuels** du site pour que le rendu visuel reste identique au pixel près.
@@ -43,6 +43,6 @@ Installer notre mini-CMS autonome **`lfdev-cms`** depuis le dossier `lfdev-cms-k
 ### Étape 5 : Branchement & vérifications
 1. Wrappe `src/app/layout.tsx` avec `<EditorProvider initialEditMode={await isEditModeServer()}>` et `<EditorBar links={[...]} initialSite={...} initialNav={...} initialSeoPages={[...]} />`.
 2. Branche `<EditableText>`, `<EditableImage>` (avec `altPath` / `position` / `zoom`) et `<EditableIcon>` sur chaque conteneur validé, sans altérer le design Tailwind CSS.
-3. Génère `GUIDE_CLIENT.md` à partir de `lfdev-cms-kit/GUIDE_CLIENT_TEMPLATE.md` en remplaçant `[NOM_DU_SITE]` et `[URL_DU_SITE]` (nomenclature MCP exacte : **`[NOM_DU_SITE] - MCP`**).
+3. Génère `GUIDE_CLIENT.md` à partir de `FastEditCMS/GUIDE_CLIENT_TEMPLATE.md` en remplaçant `[NOM_DU_SITE]` et `[URL_DU_SITE]` (nomenclature MCP exacte : **`[NOM_DU_SITE] - MCP`**).
 4. Vérifie `npx tsc --noEmit` et `npm run build` (0 erreur).
 ```

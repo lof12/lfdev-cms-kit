@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lfdev-cms/auth";
+import { SESSION_COOKIE_NAME, verifySessionToken } from "@/FastEditCMS/auth";
 import {
   unauthorizedOriginResponse,
   verifySameOrigin,
-} from "@/lfdev-cms/security";
-import { MAX_IMAGE_BYTES, saveMediaFile } from "@/lfdev-cms/storage";
+} from "@/FastEditCMS/security";
+import { MAX_IMAGE_BYTES, saveMediaFile } from "@/FastEditCMS/storage";
 
 const ALLOWED_MIMES = new Set([
   "image/jpeg",

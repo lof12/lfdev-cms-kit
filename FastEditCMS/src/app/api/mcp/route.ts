@@ -3,7 +3,7 @@ import {
   hasForbiddenKeys,
   isSafePublicHttpsUrl,
   timingSafeEqualStr,
-} from "@/lfdev-cms/security";
+} from "@/FastEditCMS/security";
 import {
   MAX_IMAGE_BYTES,
   isValidContentPath,
@@ -11,7 +11,7 @@ import {
   readContentJson,
   saveMediaFile,
   writeContentJson,
-} from "@/lfdev-cms/storage";
+} from "@/FastEditCMS/storage";
 
 export const runtime = "nodejs";
 

@@ -5,7 +5,7 @@ import {
   createSessionToken,
   getSessionCookieOptions,
   verifyPassword,
-} from "@/lfdev-cms/auth";
+} from "@/FastEditCMS/auth";
 import {
   checkAuthRateLimit,
   clearAuthFailures,
@@ -14,7 +14,7 @@ import {
   recordAuthFailure,
   unauthorizedOriginResponse,
   verifySameOrigin,
-} from "@/lfdev-cms/security";
+} from "@/FastEditCMS/security";
 
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
