@@ -113,8 +113,8 @@ export function EditorBar({
           {sidebarOpen && (
             <div className="flex items-center gap-2">
               <LayoutDashboard className="h-4 w-4 text-sky-400" />
-              <span className="text-xs font-extrabold uppercase tracking-wider text-white">
-                Espace Édition
+              <span className="text-xs font-extrabold tracking-normal text-white">
+                Édition - FastEditCMS
               </span>
             </div>
           )}

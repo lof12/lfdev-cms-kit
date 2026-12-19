@@ -39,7 +39,7 @@ export default function EditLoginPage() {
           <Lock className="h-6 w-6" />
         </div>
         <h1 className="mt-4 font-heading text-2xl font-extrabold text-[#062462]">
-          Espace Édition
+          Édition - FastEditCMS
         </h1>
         <p className="mt-1 text-sm text-slate-600">
           Connectez-vous pour gérer et modifier le contenu de votre site.
