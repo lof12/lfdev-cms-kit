@@ -1,0 +1,75 @@
+# Prompt d'installation clé en main — `PowerAICMS`
+
+Copie-colle le prompt ci-dessous dans **Antigravity** ou **Cursor** à la racine d'un projet **Next.js (App Router + Tailwind CSS) + Supabase** après avoir copié le dossier `PowerAICMS/`.
+
+---
+
+```markdown
+### Objectif
+Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/` sur ce projet **Next.js (App Router / Tailwind CSS) + Supabase (Postgres + Storage + RLS)** hébergé sur **Vercel**, avec édition visuelle inline (`/edit`), mise à jour instantanée (`revalidateTag` / `revalidatePath`) et connecteur MCP sécurisé (`/api/mcp`).
+
+### Étape 1 : Audit automatique du site cible (AVANT toute modification)
+1. Lance `node PowerAICMS/scripts/scan-containers.mjs` et inspecte les fichiers dans `src/app/**` et `src/components/**`.
+2. Identifie **tous** les conteneurs et sections du site :
+   - Header, Footer, Navigation (liens et CTA)
+   - Hero, grilles/cartes de services ou produits, chiffres clés, engagements
+   - FAQ, témoignages, bandeaux CTA
+   - Pages statiques (Accueil, À propos, Contact, Mentions légales, etc.)
+   - Pages dynamiques ou collections métier (catalogue, e-commerce, blog, réalisations, etc.)
+   - Toutes les images et métadonnées SEO (`title`, `description`)
+   - La **couleur principale (brand/accent)** du site (via `tailwind.config.*`, variables CSS ou classes dominantes)
+3. **Affiche-moi d'abord l'inventaire complet des conteneurs, zones éditables et scopes Supabase proposés** (ainsi que ce qui reste verrouillé) et attends ma validation avant de modifier les fichiers.
+
+### Étape 2 : Installation du cœur `PowerAICMS/`
+1. Installe les dépendances requises si absentes :
+   ```bash
+   npm install @supabase/supabase-js server-only zod lucide-react
+   ```
+2. Copie le contenu de `PowerAICMS/src/` dans `src/` du projet cible :
+   - `src/powerai-cms/**` (`supabase.ts`, `validation.ts`, `storage.ts`, `auth.ts`, `security.ts`, `components/**`)
+   - `src/app/edit/page.tsx`
+   - `src/app/api/powerai-cms/**` (`auth`, `drafts`, `media`, `save`, `upload`)
+   - `src/app/api/mcp/**` (`route.ts`, `authorize`, `register`, `token`)
+   - `src/app/.well-known/**`
+   - Copie également `PowerAICMS/.github/workflows/update-poweraicms.yml` dans `.github/workflows/update-poweraicms.yml` si le projet souhaite recevoir les mises à jour automatiques.
+3. Configure `next.config.*` :
+   - Ajoute les en-têtes HTTP de sécurité (`X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`).
+   - Autorise le domaine Supabase Storage (`*.supabase.co`) dans `images.remotePatterns` si `next/image` est utilisé.
+4. Ajoute `"PowerAICMS"` dans `exclude` de `tsconfig.json` (ou supprime le dossier kit une fois copié).
+
+### Étape 3 : Schéma Supabase & Seed initial (`supabase/seed.sql`)
+1. Copie `PowerAICMS/supabase/schema.sql` dans `supabase/schema.sql` (crée `cms_content`, `cms_audit_log`, **`cms_drafts`** pour les brouillons en attente de validation, et le bucket `cms-media` avec RLS). Adapte `PowerAICMS/supabase/optional-ecommerce.sql` si le site dispose de données métier/e-commerce.
+2. Génère `supabase/seed.sql` contenant les requêtes `INSERT INTO public.cms_content (scope, data, updated_by) ... ON CONFLICT (scope) DO NOTHING;` pré-remplies avec **les vrais textes, titres, descriptions SEO et URLs d'images actuels du site** afin que le rendu initial soit identique au pixel près.
+3. Crée un helper serveur typé `src/lib/content.ts` qui lit chaque scope via `getContentOrFallback(scope, defaultData)` depuis `@/powerai-cms/storage` (avec cache Next.js taggé `cms:${scope}` et `cms-content`).
+
+### Étape 4 : Verrouillage éditorial & SEO
+- **Ne jamais exposer à l'édition visuelle** : slugs/URLs de pages, hiérarchie `H1`/`H2`/`H3`, classes CSS/Tailwind, logique métier/formulaires, JSON-LD, clés Supabase.
+- `<EditableText>` est **strictement en texte brut** (zéro `dangerouslySetInnerHTML`). Renseigne `label`, `maxLength` et `required` sur les champs critiques.
+- Brancher `<EditableImage>` (avec `scope`, `path`, `altPath`, `position`, `zoom`) pour permettre l'upload direct dans Supabase Storage (`cms-media`), la bibliothèque médias et l'édition du `alt`.
+
+### Étape 5 : Branchement UI & vérifications finales
+1. Wrappe `src/app/layout.tsx` avec `<EditorProvider initialEditMode={await isEditModeServer()}>` et `<EditorBar links={[...]} initialSite={...} initialNav={...} initialSeoPages={[...]} />`. Utilise `useLiveContentValue` dans Header/Footer pour refléter les changements en direct.
+2. Branche `<EditableText>`, `<EditableImage>` et `<EditableIcon>` sur **toutes** les pages et sections validées sans casser le design Tailwind ni le SEO technique. Adapte la couleur d'accent de `EditorBar.tsx` et `/edit/page.tsx` à la couleur principale du site (ou conserve le bleu par défaut si aucune couleur dominante n'est détectée).
+3. Génère `GUIDE_CLIENT.md` à partir de `PowerAICMS/GUIDE_CLIENT_TEMPLATE.md` en remplaçant `[NOM_DU_SITE]` et `[URL_DU_SITE]` (nomenclature MCP exacte : **`[NOM_DU_SITE] - MCP`**).
+4. Exécute :
+   - `npx tsc --noEmit` (0 erreur)
+   - `npm run build` (0 erreur)
+   - Un **mini-audit sécurité** vérifiant :
+     1. RLS activée sur `cms_content`, `cms_audit_log` et `cms_drafts`, zéro écriture pour `anon` (et zéro lecture publique sur `cms_audit_log` / `cms_drafts`).
+     2. Aucun import de `SUPABASE_SERVICE_ROLE_KEY` ou `@/powerai-cms/supabase` dans un composant `"use client"`.
+     3. Zéro `dangerouslySetInnerHTML` dans `EditableText.tsx`.
+     4. Protection Cloudflare Turnstile + rate limiting + CSRF `Origin`/`Host` actifs sur `/api/powerai-cms/auth`.
+     5. Protection SSRF + magic bytes + blocage `.svg` actifs sur `/api/powerai-cms/upload` et `/api/mcp`.
+5. Dans ta **réponse finale**, rappelle à l'utilisateur :
+   - De coller `supabase/schema.sql` puis `supabase/seed.sql` dans le **SQL Editor de Supabase**.
+   - Les variables d'environnement à configurer dans **Vercel → Settings → Environment Variables** (et `.env.local`) :
+     - `SITE_NAME`
+     - `NEXT_PUBLIC_SUPABASE_URL`
+     - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+     - `SUPABASE_SERVICE_ROLE_KEY` *(serveur uniquement)*
+     - `EDITOR_PASSWORD` *(min. 16 car. en prod)*
+     - `EDITOR_SECRET` *(min. 32 car. hex)*
+     - `MCP_API_KEY` *(min. 24 car. alphanumérique / hex)*
+     - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` & `TURNSTILE_SECRET_KEY` *(Cloudflare Turnstile)*
+   - La commande pour générer des clés aléatoires : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+```

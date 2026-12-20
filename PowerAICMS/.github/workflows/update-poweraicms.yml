@@ -1,0 +1,61 @@
+name: Update PowerAICMS
+
+on:
+  schedule:
+    # Tous les lundis à 06:00 UTC
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repository
+        uses: actions/checkout@v4
+
+      - name: Fetch latest PowerAICMS
+        run: |
+          git clone --depth 1 --branch main https://github.com/lof12/lfdev-cms-kits.git /tmp/lfdev-cms-kits
+          rm -rf src/powerai-cms src/app/api/powerai-cms src/app/api/mcp src/app/.well-known
+          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/powerai-cms src/powerai-cms
+          mkdir -p src/app/edit src/app/api src/app/.well-known
+          cp /tmp/lfdev-cms-kits/PowerAICMS/src/app/edit/page.tsx src/app/edit/page.tsx
+          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/api/powerai-cms src/app/api/powerai-cms
+          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/api/mcp src/app/api/mcp
+          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/.well-known/* src/app/.well-known/
+          rm -rf /tmp/lfdev-cms-kits
+
+      - name: Check for changes
+        id: diff
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Setup Node.js
+        if: steps.diff.outputs.changed == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies & verify build
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          npm install --legacy-peer-deps
+          npx tsc --noEmit
+          npm run build
+
+      - name: Commit & push PowerAICMS update
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name "PowerAICMS Updater"
+          git config user.email "90331149+lof12@users.noreply.github.com"
+          git add src/powerai-cms src/app/edit/page.tsx src/app/api/powerai-cms src/app/api/mcp src/app/.well-known
+          git commit -m "chore(cms): update PowerAICMS"
+          git push
