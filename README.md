@@ -1,6 +1,6 @@
 # `lfdev-cms-kits`
 
-Des CMS ultra-rapides, légers, **gratuits et prêts à l'emploi** pour modifier facilement les textes et images de votre site **Next.js / Vercel** directement en ligne, sans coder.
+Des CMS **ultra-rapides, légers, gratuits et prêts à l'emploi** pour modifier facilement les textes et images de votre site **Next.js / Vercel** directement en ligne, sans coder.
 
 ## Quel CMS choisir ?
 
@@ -24,6 +24,11 @@ Lis le fichier FastAICMS/INSTALL_PROMPT.md et suis toutes les étapes pour insta
 | :--- | :--- | :--- |
 | **[`FastAICMS/`](./FastAICMS/)** | Sites vitrines, landing pages, catalogues légers | Zéro BDD (GitHub + `/edit` + MCP) |
 | **[`PowerAICMS/`](./PowerAICMS/)** | Sites dynamiques, e-commerce, apps métier | Supabase (Postgres + Storage + RLS) + `/edit` + MCP |
+
+## En savoir plus
+
+- 🇫🇷 **[Présentation et guide complet sur LF Development](https://www.lfdevelopment.fr/editeur-visuel-site-next-js/)**
+- 🇬🇧 **[Full overview and guide on LF Development](https://www.lfdevelopment.fr/en/visual-editor-next-js-site/)**
 
 ## Licence
 
