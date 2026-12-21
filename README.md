@@ -1,6 +1,6 @@
 # `lfdev-cms-kits`
 
-Des mini-CMS **gratuits, sécurisés et prêts à l'emploi** pour modifier les textes et images de votre site **Next.js / Vercel** directement en ligne, sans coder.
+Des CMS ultra-rapides, légers, **gratuits et prêts à l'emploi** pour modifier facilement les textes et images de votre site **Next.js / Vercel** directement en ligne, sans coder.
 
 ## Quel CMS choisir ?
 
