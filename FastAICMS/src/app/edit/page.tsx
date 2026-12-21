@@ -3,6 +3,36 @@
 import { useState } from "react";
 import { Lock, ArrowRight, Eye, EyeOff, ShieldCheck } from "lucide-react";
 
+interface PowChallenge {
+  salt: string;
+  expiresAt: number;
+  difficulty: number;
+  signature: string;
+}
+
+interface PowSolution extends PowChallenge {
+  nonce: string;
+}
+
+async function solvePowChallenge(challenge: PowChallenge): Promise<PowSolution> {
+  const encoder = new TextEncoder();
+  const prefix = "0".repeat(challenge.difficulty);
+  for (let nonce = 0; nonce < 2_000_000; nonce++) {
+    const data = encoder.encode(`${challenge.salt}:${nonce}`);
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    const bytes = new Uint8Array(digest);
+    let hexPrefix = "";
+    const neededBytes = Math.ceil(challenge.difficulty / 2);
+    for (let i = 0; i < neededBytes; i++) {
+      hexPrefix += bytes[i].toString(16).padStart(2, "0");
+    }
+    if (hexPrefix.startsWith(prefix)) {
+      return { ...challenge, nonce: String(nonce) };
+    }
+  }
+  throw new Error("Impossible de résoudre le challenge anti-bot.");
+}
+
 export default function EditLoginPage() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -15,10 +45,20 @@ export default function EditLoginPage() {
     setError(null);
     setLoading(true);
     try {
+      const chRes = await fetch("/api/fastai-cms/auth", { cache: "no-store" });
+      if (!chRes.ok) {
+        const chErr = (await chRes.json().catch(() => ({}))) as { error?: string };
+        setError(chErr.error || "Impossible d'initialiser la vérification anti-bot.");
+        setLoading(false);
+        return;
+      }
+      const challenge = (await chRes.json()) as PowChallenge;
+      const pow = await solvePowChallenge(challenge);
+
       const res = await fetch("/api/fastai-cms/auth", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, website }),
+        body: JSON.stringify({ password, website, pow }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
@@ -116,7 +156,7 @@ export default function EditLoginPage() {
 
         <div className="mt-7 flex items-center justify-center gap-1.5 border-t border-slate-100 pt-5 text-xs text-slate-400">
           <ShieldCheck className="h-3.5 w-3.5" />
-          <span>Session sécurisée · Expiration 4h</span>
+          <span>Session sécurisée · Expiration 4h · Anti-bot SHA-256</span>
         </div>
       </div>
     </div>

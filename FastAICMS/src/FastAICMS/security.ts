@@ -2,6 +2,13 @@ import crypto from "node:crypto";
 import dns from "node:dns/promises";
 import type { NextRequest } from "next/server";
 
+export const SECURITY_HEADERS: Record<string, string> = {
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+};
+
 // Comparaison constante résistante aux attaques temporelles (via hash SHA-256)
 export function timingSafeEqualStr(a: string, b: string): boolean {
   const hashA = crypto.createHash("sha256").update(a, "utf8").digest();
@@ -303,9 +310,93 @@ export function escapeHtml(str: string): string {
     .replace(/'/g, "&#39;");
 }
 
+// Proof-of-Work SHA-256 local (style ALTCHA — 0 compte tiers, 0 dépendance, 0 tracking)
+const POW_TTL_SECONDS = 5 * 60;
+const POW_DEFAULT_DIFFICULTY = 4;
+
+export interface PowChallenge {
+  salt: string;
+  expiresAt: number;
+  difficulty: number;
+  signature: string;
+}
+
+export interface PowSolution extends PowChallenge {
+  nonce: string;
+}
+
+function signPowPayload(
+  salt: string,
+  expiresAt: number,
+  difficulty: number,
+  secret: string
+): string {
+  return crypto
+    .createHmac("sha256", secret)
+    .update(`pow:${salt}.${expiresAt}.${difficulty}`)
+    .digest("base64url");
+}
+
+export function createPowChallenge(
+  secret: string,
+  difficulty = POW_DEFAULT_DIFFICULTY
+): PowChallenge {
+  const safeDifficulty = Math.min(Math.max(Math.trunc(difficulty), 3), 6);
+  const salt = crypto.randomBytes(16).toString("hex");
+  const expiresAt = Math.floor(Date.now() / 1000) + POW_TTL_SECONDS;
+  const signature = signPowPayload(salt, expiresAt, safeDifficulty, secret);
+  return { salt, expiresAt, difficulty: safeDifficulty, signature };
+}
+
+export function verifyPowSolution(
+  solution: Partial<PowSolution> | null | undefined,
+  secret: string
+): { ok: boolean; error?: string } {
+  if (!solution) {
+    return { ok: false, error: "Vérification anti-bot manquante." };
+  }
+  const { salt, expiresAt, difficulty, signature, nonce } = solution;
+  if (
+    typeof salt !== "string" ||
+    !/^[0-9a-f]{32}$/.test(salt) ||
+    typeof expiresAt !== "number" ||
+    !Number.isFinite(expiresAt) ||
+    typeof difficulty !== "number" ||
+    !Number.isInteger(difficulty) ||
+    difficulty < 3 ||
+    difficulty > 6 ||
+    typeof signature !== "string" ||
+    !signature ||
+    typeof nonce !== "string" ||
+    !/^\d{1,12}$/.test(nonce)
+  ) {
+    return { ok: false, error: "Vérification anti-bot invalide." };
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (expiresAt < now || expiresAt > now + POW_TTL_SECONDS + 60) {
+    return { ok: false, error: "Vérification anti-bot expirée. Réessayez." };
+  }
+
+  const expectedSig = signPowPayload(salt, expiresAt, difficulty, secret);
+  if (!timingSafeEqualStr(signature, expectedSig)) {
+    return { ok: false, error: "Signature anti-bot invalide." };
+  }
+
+  const hash = crypto
+    .createHash("sha256")
+    .update(`${salt}:${nonce}`)
+    .digest("hex");
+  if (!hash.startsWith("0".repeat(difficulty))) {
+    return { ok: false, error: "Preuve anti-bot incorrecte. Réessayez." };
+  }
+
+  return { ok: true };
+}
+
 export function unauthorizedOriginResponse() {
   return Response.json(
     { error: "Requête refusée (origine non autorisée)." },
-    { status: 403 }
+    { status: 403, headers: SECURITY_HEADERS }
   );
 }

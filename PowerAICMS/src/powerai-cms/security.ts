@@ -46,22 +46,15 @@ export function getClientIp(req: NextRequest): string {
   return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-// Vérification Cloudflare Turnstile (obligatoire en production sur /edit)
+// Vérification Cloudflare Turnstile (optionnelle : active uniquement si TURNSTILE_SECRET_KEY est définie)
+// Sinon, PowerAICMS utilise la protection anti-bot Proof-of-Work SHA-256 locale intégrée.
 export async function verifyTurnstileToken(
   token: string,
   ip?: string
-): Promise<{ ok: boolean; misconfigured?: boolean; error?: string }> {
+): Promise<{ ok: boolean; skipped?: boolean; misconfigured?: boolean; error?: string }> {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim() || "";
   if (!secret) {
-    if (process.env.NODE_ENV === "production") {
-      return {
-        ok: false,
-        misconfigured: true,
-        error: "Protection anti-bot Turnstile non configurée côté serveur.",
-      };
-    }
-    // En développement local sans clé Turnstile, laisse passer pour faciliter les tests
-    return { ok: true };
+    return { ok: true, skipped: true };
   }
 
   const trimmedToken = token.trim();
@@ -115,8 +108,94 @@ export async function verifyTurnstileToken(
   }
 }
 
-// Rate limiter hybride : Upstash Redis optionnel (si UPSTASH_REDIS_REST_URL/TOKEN définis),
-// sinon fallback en mémoire (note : réinitialisé à chaque cold start en serverless Vercel).
+// Proof-of-Work SHA-256 local (style ALTCHA — 0 compte tiers, 0 dépendance, 0 tracking)
+const POW_TTL_SECONDS = 5 * 60; // 5 minutes
+const POW_DEFAULT_DIFFICULTY = 4; // 4 zéros hex (~65k hash max, ~50-200 ms navigateur)
+
+export interface PowChallenge {
+  salt: string;
+  expiresAt: number;
+  difficulty: number;
+  signature: string;
+}
+
+export interface PowSolution extends PowChallenge {
+  nonce: string;
+}
+
+function signPowPayload(
+  salt: string,
+  expiresAt: number,
+  difficulty: number,
+  secret: string
+): string {
+  return crypto
+    .createHmac("sha256", secret)
+    .update(`pow:${salt}.${expiresAt}.${difficulty}`)
+    .digest("base64url");
+}
+
+export function createPowChallenge(
+  secret: string,
+  difficulty = POW_DEFAULT_DIFFICULTY
+): PowChallenge {
+  const safeDifficulty = Math.min(Math.max(Math.trunc(difficulty), 3), 6);
+  const salt = crypto.randomBytes(16).toString("hex");
+  const expiresAt = Math.floor(Date.now() / 1000) + POW_TTL_SECONDS;
+  const signature = signPowPayload(salt, expiresAt, safeDifficulty, secret);
+  return { salt, expiresAt, difficulty: safeDifficulty, signature };
+}
+
+export function verifyPowSolution(
+  solution: Partial<PowSolution> | null | undefined,
+  secret: string
+): { ok: boolean; error?: string } {
+  if (!solution) {
+    return { ok: false, error: "Vérification anti-bot manquante." };
+  }
+  const { salt, expiresAt, difficulty, signature, nonce } = solution;
+  if (
+    typeof salt !== "string" ||
+    !/^[0-9a-f]{32}$/.test(salt) ||
+    typeof expiresAt !== "number" ||
+    !Number.isFinite(expiresAt) ||
+    typeof difficulty !== "number" ||
+    !Number.isInteger(difficulty) ||
+    difficulty < 3 ||
+    difficulty > 6 ||
+    typeof signature !== "string" ||
+    !signature ||
+    typeof nonce !== "string" ||
+    !/^\d{1,12}$/.test(nonce)
+  ) {
+    return { ok: false, error: "Vérification anti-bot invalide." };
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (expiresAt < now || expiresAt > now + POW_TTL_SECONDS + 60) {
+    return { ok: false, error: "Vérification anti-bot expirée. Réessayez." };
+  }
+
+  const expectedSig = signPowPayload(salt, expiresAt, difficulty, secret);
+  if (!timingSafeEqualStr(signature, expectedSig)) {
+    return { ok: false, error: "Signature anti-bot invalide." };
+  }
+
+  const hash = crypto
+    .createHash("sha256")
+    .update(`${salt}:${nonce}`)
+    .digest("hex");
+  if (!hash.startsWith("0".repeat(difficulty))) {
+    return { ok: false, error: "Preuve anti-bot incorrecte. Réessayez." };
+  }
+
+  return { ok: true };
+}
+
+// Rate limiter hybride :
+// 1. Upstash Redis (si UPSTASH_REDIS_REST_URL/TOKEN définis)
+// 2. Supabase Postgres `cms_login_attempts` (persistant serverless, zéro compte supplémentaire)
+// 3. Fallback en mémoire locale (réinitialisé au cold start Vercel)
 interface RateEntry {
   count: number;
   resetAt: number;
@@ -125,6 +204,17 @@ const memoryStore = new Map<string, RateEntry>();
 
 const RATE_LIMIT_WINDOW_SEC = 15 * 60; // 15 minutes
 const RATE_LIMIT_MAX_ATTEMPTS = 5;
+
+function hashIpKey(ip: string): string {
+  return crypto.createHash("sha256").update(`powerai_rl:${ip}`).digest("hex");
+}
+
+function getSupabaseRestConfig(): { url: string; key: string } | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim().replace(/\/$/, "");
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!url || !key) return null;
+  return { url, key };
+}
 
 export async function checkAuthRateLimit(ip: string): Promise<{
   allowed: boolean;
@@ -149,7 +239,47 @@ export async function checkAuthRateLimit(ip: string): Promise<{
         return { allowed: true };
       }
     } catch {
-      // Repli silencieux sur la mémoire locale
+      // Repli silencieux sur Supabase / mémoire locale
+    }
+  }
+
+  const sb = getSupabaseRestConfig();
+  if (sb) {
+    try {
+      const ipHash = hashIpKey(ip);
+      const res = await fetch(
+        `${sb.url}/rest/v1/cms_login_attempts?ip_hash=eq.${encodeURIComponent(ipHash)}&select=attempts,reset_at`,
+        {
+          headers: {
+            apikey: sb.key,
+            Authorization: `Bearer ${sb.key}`,
+          },
+          cache: "no-store",
+          signal: AbortSignal.timeout(4000),
+        }
+      );
+      if (res.ok) {
+        const rows = (await res.json()) as Array<{
+          attempts: number;
+          reset_at: string;
+        }>;
+        const row = rows[0];
+        if (!row) return { allowed: true };
+        const resetAtMs = Date.parse(row.reset_at);
+        const now = Date.now();
+        if (!Number.isFinite(resetAtMs) || resetAtMs <= now) {
+          return { allowed: true };
+        }
+        if (row.attempts >= RATE_LIMIT_MAX_ATTEMPTS) {
+          return {
+            allowed: false,
+            retryAfterSec: Math.ceil((resetAtMs - now) / 1000),
+          };
+        }
+        return { allowed: true };
+      }
+    } catch {
+      // Repli silencieux sur la mémoire locale (table absente ou timeout)
     }
   }
 
@@ -188,6 +318,61 @@ export async function recordAuthFailure(ip: string): Promise<void> {
       });
       return;
     } catch {
+      // Repli Supabase / mémoire
+    }
+  }
+
+  const sb = getSupabaseRestConfig();
+  if (sb) {
+    try {
+      const ipHash = hashIpKey(ip);
+      const getRes = await fetch(
+        `${sb.url}/rest/v1/cms_login_attempts?ip_hash=eq.${encodeURIComponent(ipHash)}&select=attempts,reset_at`,
+        {
+          headers: {
+            apikey: sb.key,
+            Authorization: `Bearer ${sb.key}`,
+          },
+          cache: "no-store",
+          signal: AbortSignal.timeout(4000),
+        }
+      );
+      if (getRes.ok) {
+        const rows = (await getRes.json()) as Array<{
+          attempts: number;
+          reset_at: string;
+        }>;
+        const now = Date.now();
+        const existing = rows[0];
+        const existingReset = existing ? Date.parse(existing.reset_at) : 0;
+        const active =
+          existing && Number.isFinite(existingReset) && existingReset > now;
+        const payload = {
+          ip_hash: ipHash,
+          attempts: active ? existing.attempts + 1 : 1,
+          reset_at: active
+            ? existing.reset_at
+            : new Date(now + RATE_LIMIT_WINDOW_SEC * 1000).toISOString(),
+          updated_at: new Date(now).toISOString(),
+        };
+        const upsertRes = await fetch(
+          `${sb.url}/rest/v1/cms_login_attempts?on_conflict=ip_hash`,
+          {
+            method: "POST",
+            headers: {
+              apikey: sb.key,
+              Authorization: `Bearer ${sb.key}`,
+              "Content-Type": "application/json",
+              Prefer: "resolution=merge-duplicates",
+            },
+            body: JSON.stringify(payload),
+            cache: "no-store",
+            signal: AbortSignal.timeout(4000),
+          }
+        );
+        if (upsertRes.ok) return;
+      }
+    } catch {
       // Repli mémoire
     }
   }
@@ -216,6 +401,27 @@ export async function clearAuthFailures(ip: string): Promise<void> {
         headers: { Authorization: `Bearer ${upstashToken}` },
         cache: "no-store",
       });
+    } catch {
+      // Ignore
+    }
+  }
+
+  const sb = getSupabaseRestConfig();
+  if (sb) {
+    try {
+      const ipHash = hashIpKey(ip);
+      await fetch(
+        `${sb.url}/rest/v1/cms_login_attempts?ip_hash=eq.${encodeURIComponent(ipHash)}`,
+        {
+          method: "DELETE",
+          headers: {
+            apikey: sb.key,
+            Authorization: `Bearer ${sb.key}`,
+          },
+          cache: "no-store",
+          signal: AbortSignal.timeout(4000),
+        }
+      );
     } catch {
       // Ignore
     }

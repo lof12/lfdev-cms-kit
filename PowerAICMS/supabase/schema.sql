@@ -75,17 +75,30 @@ CREATE INDEX IF NOT EXISTS idx_cms_drafts_scope_status
   ON public.cms_drafts (scope, status);
 
 -- ----------------------------------------------------------------------------
--- 4. Row Level Security (RLS)
+-- 4. Table cms_login_attempts : rate limiting persistant anti brute-force
+--    (remplace Upstash Redis sur Vercel serverless sans compte tiers)
+--    Stocke uniquement le hash SHA-256 de l'IP, accès service_role uniquement.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS public.cms_login_attempts (
+  ip_hash text PRIMARY KEY,
+  attempts integer NOT NULL DEFAULT 1,
+  reset_at timestamptz NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ----------------------------------------------------------------------------
+-- 5. Row Level Security (RLS)
 --    - Activée sur toutes les tables CMS.
 --    - Lecture publique (SELECT) autorisée sur cms_content pour le front Next.js.
 --    - Aucune écriture (INSERT / UPDATE / DELETE) autorisée pour anon/authenticated :
 --      toutes les mutations passent exclusivement par les routes API serveur
 --      sécurisées utilisant SUPABASE_SERVICE_ROLE_KEY.
---    - cms_audit_log & cms_drafts : aucun accès public (service_role uniquement).
+--    - cms_audit_log, cms_drafts & cms_login_attempts : service_role uniquement.
 -- ----------------------------------------------------------------------------
 ALTER TABLE public.cms_content ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cms_audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cms_drafts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cms_login_attempts ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "powerai_cms_content_public_read" ON public.cms_content;
 CREATE POLICY "powerai_cms_content_public_read"
@@ -98,9 +111,10 @@ CREATE POLICY "powerai_cms_content_public_read"
 REVOKE INSERT, UPDATE, DELETE ON public.cms_content FROM anon, authenticated;
 REVOKE ALL ON public.cms_audit_log FROM anon, authenticated;
 REVOKE ALL ON public.cms_drafts FROM anon, authenticated;
+REVOKE ALL ON public.cms_login_attempts FROM anon, authenticated;
 
 -- ----------------------------------------------------------------------------
--- 5. Bucket Storage `cms-media`
+-- 6. Bucket Storage `cms-media`
 --    - Public en lecture seule (affichage des images sur le site).
 --    - Upload / modification / suppression strictement réservés au service_role.
 --    - Limite 5 Mo et types MIME stricts (JPG, PNG, WebP, AVIF — SVG bloqué).

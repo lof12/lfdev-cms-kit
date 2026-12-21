@@ -97,6 +97,21 @@ async function downloadSafeImageBuffer(imageUrl: string): Promise<Buffer> {
       `Impossible de télécharger l'image (HTTP ${imgRes.status}).`
     );
   }
+  const rawContentType = (imgRes.headers.get("content-type") || "")
+    .split(";")[0]
+    .trim()
+    .toLowerCase();
+  const allowedMimes = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/avif",
+  ]);
+  if (rawContentType && !allowedMimes.has(rawContentType)) {
+    throw new Error(
+      `Type MIME distant non autorisé (${rawContentType}). Seuls JPG, PNG, WebP et AVIF sont acceptés (SVG bloqué).`
+    );
+  }
   const contentLength = Number(imgRes.headers.get("content-length") || "0");
   if (contentLength > MAX_IMAGE_BYTES) {
     throw new Error("Image distante trop volumineuse (maximum 5 Mo).");

@@ -33,6 +33,10 @@ function getSecret(): string {
   return "powerai-cms-local-dev-only-secret-do-not-use-in-prod-0001";
 }
 
+export function getSigningSecret(): string {
+  return getSecret();
+}
+
 export function checkProdEnvSecurity(): {
   ok: boolean;
   issues: string[];
@@ -71,9 +75,10 @@ export function checkProdEnvSecurity(): {
       "Configuration Supabase incomplète (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY)."
     );
   }
-  if (!turnstileSite || !turnstileSecret) {
+  // Turnstile est optionnel : s'il n'est pas configuré, le Proof-of-Work SHA-256 local prend le relais.
+  if ((turnstileSite && !turnstileSecret) || (!turnstileSite && turnstileSecret)) {
     issues.push(
-      "Clés Cloudflare Turnstile manquantes en production (NEXT_PUBLIC_TURNSTILE_SITE_KEY, TURNSTILE_SECRET_KEY)."
+      "Configuration Cloudflare Turnstile incomplète (renseignez les deux clés NEXT_PUBLIC_TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY, ou laissez les deux vides)."
     );
   }
 
@@ -156,7 +161,7 @@ export function getSessionCookieOptions() {
   return {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax" as const,
+    sameSite: "strict" as const,
     path: "/",
     maxAge: SESSION_MAX_AGE_SECONDS,
   };

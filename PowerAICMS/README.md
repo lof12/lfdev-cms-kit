@@ -16,6 +16,7 @@ Conçu sur la même philosophie éditoriale que `FastAICMS`, mais propulsé par 
   - `cms_content` : contenus éditoriaux en JSONB indexés par `scope` (`siteSettings`, `navigation`, `home`, `about`, `services/plomberie`, etc.).
   - `cms_audit_log` : traçabilité complète (`previous_data`, `new_data`, `source`).
   - `cms_drafts` : brouillons en attente de validation (`pending` / `published` / `rejected`, accès `service_role` uniquement) pour relire les propositions IA ou préparer du contenu sans publier tout de suite.
+  - `cms_login_attempts` : rate limiting persistant anti brute-force stockant uniquement le hash SHA-256 de l'IP (`service_role` uniquement, zéro compte Upstash requis).
   - Bucket `cms-media` : lecture publique pour afficher les images, écriture strictement réservée au `service_role` côté serveur.
   - `optional-ecommerce.sql` : modèle optionnel `categories` / `products` avec RLS prête à l'emploi.
 - **Édition inline verrouillée SEO & anti-XSS** :
@@ -34,7 +35,7 @@ Conçu sur la même philosophie éditoriale que `FastAICMS`, mais propulsé par 
 
 - Authentification `/edit` par cookie `HttpOnly`, `Secure` (prod), `SameSite=Lax`, signé **HMAC-SHA256** (`EDITOR_SECRET` ≥ 32 car.), expiration **4 heures**.
 - Comparaison en temps constant (`SHA-256` + `crypto.timingSafeEqual`) sur `EDITOR_PASSWORD` (min. 16 car. en prod, refus si absent/vide) et `MCP_API_KEY` (min. 24 car. en prod).
-- **Cloudflare Turnstile** obligatoire en production sur `/edit`, combiné au **honeypot invisible**, au **rate limiting** par IP (5 tentatives / 15 min, Upstash Redis optionnel) et au délai artificiel **700 ms** sur échec.
+- Protection anti-bot **Proof-of-Work SHA-256 locale** (style ALTCHA, zéro compte tiers, zéro cookie tiers) active par défaut sur `/edit` — **Cloudflare Turnstile** reste supporté en option si les deux clés sont renseignées. Combinée au **honeypot invisible**, au **rate limiting persistant** par IP dans Supabase (`cms_login_attempts`, 5 tentatives / 15 min, Upstash Redis optionnel) et au délai artificiel **700 ms** sur échec.
 - Protection **CSRF** (`Origin` / `Host`) sur `POST` / `DELETE` de `/api/powerai-cms/*`.
 - Isolation stricte `import "server-only"` sur `supabase.ts`, `storage.ts` et `auth.ts` (`SUPABASE_SERVICE_ROLE_KEY` jamais exposée côté client).
 - Validation stricte **Zod**, anti-pollution de prototype (`__proto__`, `constructor`, `prototype`), payload max **1 Mo**.
@@ -106,7 +107,10 @@ PowerAICMS/
 2. Installez les dépendances : `npm install @supabase/supabase-js server-only zod lucide-react`.
 3. Exécutez [supabase/schema.sql](./supabase/schema.sql) dans le **SQL Editor** de votre projet Supabase.
 4. Suivez [INSTALL_PROMPT.md](./INSTALL_PROMPT.md) pour scanner le site, générer `supabase/seed.sql` et brancher les composants.
-5. Configurez les variables d'environnement d'après [env.example](./env.example) dans `.env.local` et sur **Vercel**.
+5. Configurez les variables d'environnement d'après [env.example](./env.example) dans `.env.local` et sur **Vercel** :
+   - `NEXT_PUBLIC_SUPABASE_URL` : **Project Overview → Copy → Project URL**.
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY` : **Project Settings → API Keys → Publishable key** (`sb_publishable_...`).
+   - `SUPABASE_SERVICE_ROLE_KEY` : **Project Settings → API Keys → Secret keys** (copier `default` ou en créer une ; serveur uniquement).
 6. Remettez [GUIDE_CLIENT_TEMPLATE.md](./GUIDE_CLIENT_TEMPLATE.md) personnalisé au client.
 
 ### Générer des secrets aléatoires (Windows / macOS / Linux)

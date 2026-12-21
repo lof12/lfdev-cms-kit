@@ -1,3 +1,4 @@
+import "server-only";
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { timingSafeEqualStr } from "./security";
@@ -14,6 +15,9 @@ const WEAK_DEFAULTS = new Set([
   "changeme",
   "fastai-cms-dev-secret-change-in-production",
   "fastai-mcp-oauth-dev-secret",
+  "change-me-strong-password-16chars-min",
+  "change-me-random-secret-at-least-32-characters-long",
+  "change-me-mcp-api-key-24-chars-min",
 ]);
 
 function getSecret(): string {
@@ -27,6 +31,10 @@ function getSecret(): string {
     );
   }
   return "fastai-cms-local-dev-only-secret-do-not-use-in-prod-0001";
+}
+
+export function getSigningSecret(): string {
+  return getSecret();
 }
 
 export function checkProdEnvSecurity(): {

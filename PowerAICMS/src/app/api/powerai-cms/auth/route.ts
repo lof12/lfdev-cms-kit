@@ -5,25 +5,55 @@ import {
   checkProdEnvSecurity,
   createSessionToken,
   getSessionCookieOptions,
+  getSigningSecret,
   verifyPassword,
 } from "@/powerai-cms/auth";
 import {
   SECURITY_HEADERS,
   checkAuthRateLimit,
   clearAuthFailures,
+  createPowChallenge,
   delayMs,
   getClientIp,
   recordAuthFailure,
   unauthorizedOriginResponse,
+  verifyPowSolution,
   verifySameOrigin,
   verifyTurnstileToken,
 } from "@/powerai-cms/security";
+
+const powSchema = z.object({
+  salt: z.string().regex(/^[0-9a-f]{32}$/),
+  expiresAt: z.number().finite(),
+  difficulty: z.number().int().min(3).max(6),
+  signature: z.string().min(1).max(256),
+  nonce: z.string().regex(/^\d{1,12}$/),
+});
 
 const loginSchema = z.object({
   password: z.string().min(1).max(256),
   website: z.string().max(256).optional().default(""),
   turnstileToken: z.string().max(4096).optional().default(""),
+  pow: powSchema.optional(),
 });
+
+// Délivre un challenge Proof-of-Work SHA-256 local (utilisé si Turnstile n'est pas configuré)
+export async function GET() {
+  try {
+    const challenge = createPowChallenge(getSigningSecret());
+    return NextResponse.json(challenge, {
+      headers: {
+        ...SECURITY_HEADERS,
+        "Cache-Control": "no-store",
+      },
+    });
+  } catch {
+    return NextResponse.json(
+      { error: "Configuration de sécurité incomplète côté serveur." },
+      { status: 503, headers: SECURITY_HEADERS }
+    );
+  }
+}
 
 export async function POST(req: NextRequest) {
   if (!verifySameOrigin(req)) {
@@ -71,7 +101,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { password, website, turnstileToken } = parsed.data;
+    const { password, website, turnstileToken, pow } = parsed.data;
 
     // Champ piège anti-robot (honeypot invisible pour les humains)
     if (website.trim()) {
@@ -83,7 +113,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Vérification Cloudflare Turnstile (obligatoire en production)
+    // Protection anti-bot :
+    // - Si Cloudflare Turnstile est configuré -> vérifie Turnstile.
+    // - Sinon -> vérifie le Proof-of-Work SHA-256 local (zéro compte tiers).
     const turnstileCheck = await verifyTurnstileToken(turnstileToken, ip);
     if (!turnstileCheck.ok) {
       await recordAuthFailure(ip);
@@ -98,6 +130,18 @@ export async function POST(req: NextRequest) {
           headers: SECURITY_HEADERS,
         }
       );
+    }
+
+    if (turnstileCheck.skipped) {
+      const powCheck = verifyPowSolution(pow, getSigningSecret());
+      if (!powCheck.ok) {
+        await recordAuthFailure(ip);
+        await delayMs(700);
+        return NextResponse.json(
+          { error: powCheck.error || "Vérification anti-bot échouée." },
+          { status: 400, headers: SECURITY_HEADERS }
+        );
+      }
     }
 
     const pwCheck = verifyPassword(password);
@@ -143,7 +187,7 @@ export async function DELETE(req: NextRequest) {
   res.cookies.set(SESSION_COOKIE_NAME, "", {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
+    sameSite: "strict",
     path: "/",
     maxAge: 0,
     expires: new Date(0),

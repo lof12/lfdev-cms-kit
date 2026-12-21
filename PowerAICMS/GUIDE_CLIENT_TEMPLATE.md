@@ -9,7 +9,7 @@ Ce guide explique comment modifier vos textes, vos images et vos données en tou
 
 1. Ouvrez votre navigateur et rendez-vous sur :  
    **`[URL_DU_SITE]/edit`**
-2. Saisissez votre **mot de passe éditeur**, validez la case de sécurité anti-robot (**Cloudflare Turnstile**) puis cliquez sur **Se connecter**.
+2. Saisissez votre **mot de passe éditeur** puis cliquez sur **Se connecter** (la vérification anti-robot locale s'effectue automatiquement en arrière-plan).
 3. Vous arrivez directement sur votre site en **Mode Édition**, avec le menu latéral gauche et la **barre flottante en bas de l'écran** :
    - **Modifier un texte** : survolez un texte (un contour pointillé et son libellé apparaissent), cliquez dessus et tapez votre modification.
    - **Modifier une image** : survolez l'image pour :

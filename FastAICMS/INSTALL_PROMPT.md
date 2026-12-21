@@ -18,7 +18,7 @@ Installer notre mini-CMS autonome **`FastAICMS`** depuis le dossier `FastAICMS/`
    - Pages dynamiques ou listes répétitives (blog, catalogue, réalisations, etc.)
    - Toutes les images et métadonnées SEO (`title`, `description`)
    - La **couleur principale (brand/accent)** du site (via `tailwind.config.*`, CSS variables ou classes `bg-*` / `text-*` dominantes)
-3. **Affiche-moi d'abord l'inventaire complet des conteneurs et zones détectés** (et ce qui doit rester verrouillé) avant de modifier les fichiers.
+3. **Enchaîne directement les Étapes 2 à 5 sans attendre de validation ou de confirmation** (inutile de mettre en pause après l'inventaire ; tu résumeras simplement les conteneurs détectés dans ta réponse finale).
 
 ### Étape 2 : Installation du cœur `FastAICMS/`
 1. Vérifie que `lucide-react` est installé (`npm install lucide-react` si absent).
@@ -51,7 +51,7 @@ Installer notre mini-CMS autonome **`FastAICMS`** depuis le dossier `FastAICMS/`
 4. Vérifie `npx tsc --noEmit` et `npm run build` (0 erreur).
 5. **Génère un fichier `.env` prêt à l'emploi** (en vérifiant que `.env` et `.env.local` sont bien ajoutés dans `.gitignore` pour ne jamais être commités sur GitHub) :
    - Génère automatiquement les clés secrètes via le CLI `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (relancé une fois par secret) pour `EDITOR_SECRET`, `MCP_API_KEY` et `MCP_OAUTH_CLIENT_SECRET`.
-   - Pré-remplis `EDITOR_PASSWORD` avec un mot de passe fort généré (16+ caractères : majuscules, minuscules, chiffres et caractères spéciaux), `SITE_NAME`, `MCP_OAUTH_CLIENT_ID` (`fastai-cms-mcp`), `GITHUB_BRANCH` (`main`), et laisse des placeholders clairs pour `GITHUB_TOKEN`, `GITHUB_OWNER` et `GITHUB_REPO`.
+   - Pré-remplis `EDITOR_PASSWORD` avec un mot de passe fort généré (20+ caractères : majuscules, minuscules, chiffres et caractères spéciaux), `SITE_NAME`, `MCP_OAUTH_CLIENT_ID` (`fastai-cms-mcp`), `GITHUB_BRANCH` (`main`), et laisse des placeholders clairs pour `GITHUB_TOKEN`, `GITHUB_OWNER` et `GITHUB_REPO`.
 6. **Diagnostic rapide avant de conclure** : vérifie et affiche clairement en français simple :
    - Que `/edit` se compile et s'ouvre correctement sans erreur.
    - Quelles variables du fichier `.env` sont **prêtes** et lesquelles sont encore **vides / à compléter** (ex. `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`).

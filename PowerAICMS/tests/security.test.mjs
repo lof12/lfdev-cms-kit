@@ -19,11 +19,13 @@ registerHooks({
 
 const {
   SECURITY_HEADERS,
+  createPowChallenge,
   detectSafeImageType,
   escapeHtml,
   hasForbiddenKeys,
   isSafePublicHttpsUrl,
   timingSafeEqualStr,
+  verifyPowSolution,
 } = await import("../src/powerai-cms/security.ts");
 
 const {
@@ -128,4 +130,26 @@ test("isValidUuid and applyDraftData merge dot-paths and nested objects safely",
 
   const evil = JSON.parse('{"__proto__": {"polluted": true}}');
   assert.throws(() => applyDraftData(base, evil));
+});
+
+test("createPowChallenge and verifyPowSolution accept valid nonce and reject invalid/tampered solutions", async () => {
+  const { createHash } = await import("node:crypto");
+  const secret = "test-pow-secret-at-least-32-chars-long!!";
+  const challenge = createPowChallenge(secret, 3);
+  const prefix = "0".repeat(challenge.difficulty);
+
+  let validNonce = "";
+  for (let i = 0; i < 100_000; i++) {
+    const h = createHash("sha256").update(`${challenge.salt}:${i}`).digest("hex");
+    if (h.startsWith(prefix)) {
+      validNonce = String(i);
+      break;
+    }
+  }
+  assert.ok(validNonce !== "", "should find a valid nonce");
+  assert.equal(verifyPowSolution({ ...challenge, nonce: validNonce }, secret).ok, true);
+  assert.equal(verifyPowSolution({ ...challenge, nonce: "99999999" }, secret).ok, false);
+  assert.equal(verifyPowSolution({ ...challenge, signature: "tampered", nonce: validNonce }, secret).ok, false);
+  assert.equal(verifyPowSolution({ ...challenge, expiresAt: 1, nonce: validNonce }, secret).ok, false);
+  assert.equal(verifyPowSolution(undefined, secret).ok, false);
 });
