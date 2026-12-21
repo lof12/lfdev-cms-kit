@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -56,6 +57,7 @@ export function EditorBar({
   blogFile?: string;
 }) {
   const pathname = usePathname();
+  const [mounted, setMounted] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [modalMode, setModalMode] = useState<
@@ -80,6 +82,10 @@ export function EditorBar({
   const showChrome = isEditMode && !previewMode;
 
   useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  useEffect(() => {
     if (!showChrome) {
       document.body.style.paddingLeft = "";
       document.body.style.transition = "";
@@ -93,9 +99,14 @@ export function EditorBar({
     };
   }, [showChrome, sidebarOpen]);
 
+  if (!mounted) return null;
+
   if (previewMode) {
-    return (
-      <div className="fixed bottom-4 right-4 z-50">
+    return createPortal(
+      <div
+        className="fixed bottom-4 right-4 z-[9999]"
+        style={{ position: "fixed", bottom: "1rem", right: "1rem", zIndex: 9999 }}
+      >
         <button
           type="button"
           onClick={togglePreview}
@@ -104,19 +115,29 @@ export function EditorBar({
           <EyeOff className="h-4 w-4 text-sky-400" />
           Quitter l&apos;aperçu visiteur
         </button>
-      </div>
+      </div>,
+      document.body
     );
   }
 
   if (!isEditMode) return null;
 
-  return (
+  return createPortal(
     <>
       {/* Menu latéral gauche */}
       <aside
-        className={`fixed left-0 top-0 z-50 flex h-screen flex-col border-r border-slate-800 bg-slate-950 text-white shadow-2xl transition-all duration-200 ${
+        className={`fixed left-0 top-0 bottom-0 z-[9999] flex h-screen flex-col border-r border-slate-800 bg-slate-950 text-white shadow-2xl transition-all duration-200 ${
           sidebarOpen ? "w-60" : "w-14"
         }`}
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          bottom: 0,
+          height: "100vh",
+          width: sidebarOpen ? "15rem" : "3.5rem",
+          zIndex: 9999,
+        }}
       >
         <div className="flex items-center justify-between border-b border-slate-800 px-3 py-3.5">
           {sidebarOpen && (
@@ -261,7 +282,21 @@ export function EditorBar({
       </aside>
 
       {/* Barre flottante en bas + notifications au-dessus */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4">
+      <div
+        className="pointer-events-none fixed inset-x-0 bottom-4 z-[9998] flex flex-col items-center gap-2 px-4 transition-all duration-200"
+        style={{
+          position: "fixed",
+          left: 0,
+          right: 0,
+          bottom: "1rem",
+          zIndex: 9998,
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          paddingLeft: sidebarOpen ? "15rem" : "3.5rem",
+          pointerEvents: "none",
+        }}
+      >
         {message && (
           <div className="pointer-events-auto inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-emerald-300 shadow-xl">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
@@ -358,7 +393,8 @@ export function EditorBar({
 
       {showLogoutConfirm && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+          className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
+          style={{ position: "fixed", inset: 0, zIndex: 10000 }}
           role="dialog"
           aria-modal="true"
           aria-labelledby="logout-confirm-title"
@@ -404,6 +440,7 @@ export function EditorBar({
           </div>
         </div>
       )}
-    </>
+    </>,
+    document.body
   );
 }

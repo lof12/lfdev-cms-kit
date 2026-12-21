@@ -17,7 +17,6 @@ Installer notre mini-CMS autonome **`FastAICMS`** depuis le dossier `FastAICMS/`
    - Pages statiques (Accueil, À propos, Contact, Mentions légales, etc.)
    - Pages dynamiques ou listes répétitives (blog, catalogue, réalisations, etc.)
    - Toutes les images et métadonnées SEO (`title`, `description`)
-   - La **couleur principale (brand/accent)** du site (via `tailwind.config.*`, CSS variables ou classes `bg-*` / `text-*` dominantes)
 3. **Enchaîne directement les Étapes 2 à 5 sans attendre de validation ou de confirmation** (inutile de mettre en pause après l'inventaire ; tu résumeras simplement les conteneurs détectés dans ta réponse finale).
 
 ### Étape 2 : Installation du cœur `FastAICMS/`
@@ -45,7 +44,7 @@ Installer notre mini-CMS autonome **`FastAICMS`** depuis le dossier `FastAICMS/`
 ### Étape 5 : Branchement & vérifications
 1. Wrappe `src/app/layout.tsx` avec `<EditorProvider initialEditMode={await isEditModeServer()}>` et `<EditorBar links={[...]} initialSite={...} initialNav={...} initialSeoPages={[...]} />`. Utilise `useLiveContentValue` dans les composants client Header/Footer afin que les changements de liens, logo ou coordonnées apparaissent en direct dès le brouillon.
 2. **Rends toutes les pages et composants éditoriaux éditables dès cette installation (ne le laisse pas en « optionnel »)** : branche `<EditableText>`, `<EditableImage>` (avec `altPath` / `position` / `zoom`) et `<EditableIcon>` sur **chaque** page et conteneur validé (y compris les sections marketing dans les composants secondaires), sans altérer le design Tailwind CSS.
-   - **Adapte la couleur d'accent de l'éditeur** (`EditorBar.tsx`, `/edit`, et modales associées, notamment le bouton « Mettre en ligne — Publier » et les états actifs) à la **couleur principale du site** détectée lors du scan (avec un contraste de texte lisible). **Si aucune couleur principale n'est détectée, conserve la couleur bleue par défaut de l'administration.**
+   - **Conserve la couleur bleue par défaut de l'éditeur** (`EditorBar.tsx`, `/edit`, et modales associées) : ne modifie pas les couleurs de l'interface d'administration.
    - **Si une page `/blog` est détectée** : passe `initialArticles` (et `initialCategories` / `blogFile`) à `<EditorBar>` pour activer le menu dédié **« Gérer le blog »** (`BlogEditorModal.tsx` : édition du titre, du slug, et des catégories). Active l'édition visuelle **uniquement sur la page de l'article unique** (`/blog/[slug]`) : le contenu de l'article avec `<EditableText allowFormatting allowBlockHtml />` et **toutes** les images de l'article avec `<EditableImage>` (`position` / `positionPath`, `zoom` / `zoomPath` pour Repositionner / Bibliothèque / Changer l'image) ; garde le titre et la catégorie gérés dans « Gérer le blog ». Utilise `<ArticleDraftImage>` sur les cartes de la liste `/blog` pour refléter les brouillons d'images.
 3. Génère `GUIDE_CLIENT.md` à partir de `FastAICMS/GUIDE_CLIENT_TEMPLATE.md` en remplaçant `[NOM_DU_SITE]` et `[URL_DU_SITE]` (nomenclature MCP exacte : **`[NOM_DU_SITE] - MCP`**).
 4. Vérifie `npx tsc --noEmit` et `npm run build` (0 erreur).
@@ -57,15 +56,22 @@ Installer notre mini-CMS autonome **`FastAICMS`** depuis le dossier `FastAICMS/`
    - Quelles variables du fichier `.env` sont **prêtes** et lesquelles sont encore **vides / à compléter** (ex. `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`).
 7. Dans ta **réponse finale** (directement dans la discussion, **en français simple sans jargon technique**), guide l'utilisateur pas à pas :
    - Indique que le fichier `.env` (ignoré par `.gitignore`) est prêt avec les clés déjà générées.
-   - **Astuce Vercel (gain de temps)** : précise-lui qu'il peut **copier tout le contenu de son fichier `.env` d'un seul coup** et le coller directement dans **vercel.com → son projet → Settings → Environment Variables**, puis cliquer sur **Save** et redéployer (**Deployments → ⋮ → Redeploy**).
-   - Explique clairement chaque variable :
-     - **`EDITOR_PASSWORD`** : c'est le **mot de passe de connexion principal au mode Édition du CMS (`/edit`)** — il peut le changer librement par celui de son choix (min. 16 car. en prod : majuscules, minuscules, chiffres et caractères spéciaux).
-     - `SITE_NAME` : nom affiché du site (utilisé pour `[SITE_NAME] - MCP`)
-     - `EDITOR_SECRET` : min. 32 car. (hexadécimal **sans caractères spéciaux**, déjà généré dans `.env`)
-     - `MCP_API_KEY` : min. 24 car. (alphanumérique / hex **sans caractères spéciaux**, déjà généré dans `.env`)
-     - `MCP_OAUTH_CLIENT_ID` *(optionnel)* : sans espaces ni caractères spéciaux (ex. `fastai-cms-mcp`)
-     - `MCP_OAUTH_CLIENT_SECRET` *(optionnel)* : min. 32 car. (alphanumérique / hex **sans caractères spéciaux**, déjà généré dans `.env`)
-     - `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH` : pour créer `GITHUB_TOKEN` (sur le compte GitHub propriétaire du dépôt) → **GitHub → Profil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Expiration : 1 year → Only select repositories** *(ce dépôt)* → **Contents : Read and write**
+   - **Publier le code sur GitHub (obligatoire pour éviter une erreur 404 sur `/edit`)** :
+     Lance ces 3 commandes l'une après l'autre dans le terminal :
+     1. `git add .`
+     2. `git commit -m "Install FastAICMS"`
+     3. `git push`
+   - **Ajout sur Vercel (`vercel.com → ton projet → Environment Variables`)** : ajoute les variables une par une en choisissant le bon **Type** *(ne pas glisser-déposer tout le `.env` d'un coup car Vercel met tout en `Config`)*, clique sur **Save**, puis redéploie (**Deployments → ⋮ → Redeploy**) :
+     - **D'abord, sélectionner le type `Secret`** (sensibles, serveur uniquement) :
+       - **`EDITOR_PASSWORD`** : c'est le **mot de passe de connexion principal au mode Édition du CMS (`/edit`)** — il peut le changer librement par celui de son choix (min. 16 car. en prod : majuscules, minuscules, chiffres et caractères spéciaux).
+       - `EDITOR_SECRET` : min. 32 car. (hexadécimal **sans caractères spéciaux**, déjà généré dans `.env`)
+       - `MCP_API_KEY` : min. 24 car. (alphanumérique / hex **sans caractères spéciaux**, déjà généré dans `.env`)
+       - `MCP_OAUTH_CLIENT_SECRET` *(optionnel)* : min. 32 car. (alphanumérique / hex **sans caractères spéciaux**, déjà généré dans `.env`)
+       - `GITHUB_TOKEN` : sur le compte GitHub propriétaire du dépôt → **GitHub → Profil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Expiration : 1 year → Only select repositories** *(ce dépôt)* → **Contents : Read and write**
+     - **Ensuite, sélectionner le type `Config`** (non sensibles) :
+       - `SITE_NAME` : nom affiché du site (utilisé pour `[SITE_NAME] - MCP`)
+       - `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH`
+       - `MCP_OAUTH_CLIENT_ID` *(optionnel)* : sans espaces ni caractères spéciaux (ex. `fastai-cms-mcp`)
    - Rappelle la commande compatible Windows / macOS / Linux s'il souhaite regénérer des clés : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - **Guide de première connexion** (3 étapes) :
      1. Une fois le site redéployé sur Vercel, va sur `https://ton-site.com/edit`

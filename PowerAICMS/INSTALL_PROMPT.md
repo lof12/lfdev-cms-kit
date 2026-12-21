@@ -17,7 +17,6 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
    - Pages statiques (Accueil, À propos, Contact, Mentions légales, etc.)
    - Pages dynamiques ou collections métier (catalogue, e-commerce, blog, réalisations, etc.)
    - Toutes les images et métadonnées SEO (`title`, `description`)
-   - La **couleur principale (brand/accent)** du site (via `tailwind.config.*`, variables CSS ou classes dominantes)
 3. **Enchaîne directement les Étapes 2 à 5 sans attendre de validation ou de confirmation** (inutile de mettre en pause après l'inventaire ; tu résumeras simplement les conteneurs détectés dans ta réponse finale).
 
 ### Étape 2 : Installation du cœur `PowerAICMS/`
@@ -49,7 +48,7 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
 
 ### Étape 5 : Branchement UI & vérifications finales
 1. Wrappe `src/app/layout.tsx` avec `<EditorProvider initialEditMode={await isEditModeServer()}>` et `<EditorBar links={[...]} initialSite={...} initialNav={...} initialSeoPages={[...]} />`. Utilise `useLiveContentValue` dans Header/Footer pour refléter les changements en direct.
-2. Branche `<EditableText>`, `<EditableImage>` et `<EditableIcon>` sur **toutes** les pages et sections validées sans casser le design Tailwind ni le SEO technique. Adapte la couleur d'accent de `EditorBar.tsx` et `/edit/page.tsx` à la couleur principale du site (ou conserve le bleu par défaut si aucune couleur dominante n'est détectée).
+2. Branche `<EditableText>`, `<EditableImage>` et `<EditableIcon>` sur **toutes** les pages et sections validées sans casser le design Tailwind ni le SEO technique. **Conserve la couleur bleue par défaut du CMS (`EditorBar.tsx` et `/edit/page.tsx`)** : ne modifie pas les couleurs de l'interface d'administration.
 3. Génère `GUIDE_CLIENT.md` à partir de `PowerAICMS/GUIDE_CLIENT_TEMPLATE.md` en remplaçant `[NOM_DU_SITE]` et `[URL_DU_SITE]` (nomenclature MCP exacte : **`[NOM_DU_SITE] - MCP`**).
 4. Exécute :
    - `npx tsc --noEmit` (0 erreur)
@@ -63,6 +62,7 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
 5. **Génère un fichier `.env` prêt à l'emploi** (en vérifiant que `.env` et `.env.local` sont bien ajoutés dans `.gitignore` pour ne jamais être commités sur GitHub) :
    - Génère automatiquement les clés secrètes via le CLI `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (relancé une fois par secret) pour `EDITOR_SECRET`, `MCP_API_KEY` et (si utilisé) `MCP_OAUTH_CLIENT_SECRET`.
    - Pré-remplis `EDITOR_PASSWORD` avec un mot de passe fort généré (20+ caractères : majuscules, minuscules, chiffres et caractères spéciaux), `SITE_NAME`, et laisse des placeholders clairs (avec les commentaires d'aide) pour les clés Supabase (`sb_publishable_...` pour `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `sb_secret_...` / `service_role` pour `SUPABASE_SERVICE_ROLE_KEY`).
+   - Structure le fichier `.env` exactement en 2 sections claires : `# === VERCEL : Type -> Config (publiques / non sensibles) === #` (en haut : `SITE_NAME`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) puis `# === VERCEL : Type -> Secret (sensibles) === #` (en bas : `SUPABASE_SERVICE_ROLE_KEY`, `EDITOR_PASSWORD`, `EDITOR_SECRET`, `MCP_API_KEY`), en reprenant les commentaires concis de `PowerAICMS/env.example`.
 6. **Diagnostic rapide avant de conclure** : vérifie et affiche clairement en français simple :
    - Que `/edit` se compile et s'ouvre correctement sans erreur.
    - Quelles variables du fichier `.env` sont **prêtes** et lesquelles sont encore **vides / à compléter** (ex. clés Supabase).
@@ -72,14 +72,21 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
      - `NEXT_PUBLIC_SUPABASE_URL` : sur le tableau de bord principal → **Project Overview → Copy → Project URL**.
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY` : dans **Project Settings → API Keys** → **Publishable key** *(commence par `sb_publishable_...`)*.
      - `SUPABASE_SERVICE_ROLE_KEY` *(serveur uniquement)* : dans **Project Settings → API Keys → Secret keys** → copier celle de **`default`** ou en créer une *(commence par `sb_secret_...`)*.
-   - **Astuce Vercel (gain de temps)** : indique que le fichier `.env` (ignoré par `.gitignore`) est prêt — il n'a plus qu'à compléter les variables Supabase, puis **copier tout le contenu de `.env` d'un seul coup** et le coller dans **vercel.com → ton projet → Settings → Environment Variables**, cliquer sur **Save** et redéployer (**Deployments → ⋮ → Redeploy**) :
-     - `SITE_NAME`
-     - `NEXT_PUBLIC_SUPABASE_URL`
-     - `NEXT_PUBLIC_SUPABASE_ANON_KEY` *(Publishable key, commence par `sb_publishable_`)*
-     - `SUPABASE_SERVICE_ROLE_KEY` *(Secret key / `service_role`, serveur uniquement)*
-     - `EDITOR_PASSWORD` : **mot de passe de connexion principal au mode Édition du CMS (`/edit`)** — il peut le changer librement (min. 16 car. en prod)
-     - `EDITOR_SECRET` *(min. 32 car. hex, déjà généré dans `.env`)*
-     - `MCP_API_KEY` *(min. 24 car. alphanumérique / hex, déjà généré dans `.env`)*
+   - **Publier le code sur GitHub (obligatoire pour éviter une erreur 404 sur `/edit`)** :
+     Lance ces 3 commandes l'une après l'autre dans le terminal :
+     1. `git add .`
+     2. `git commit -m "Install PowerAICMS"`
+     3. `git push`
+   - **Ajout sur Vercel (`vercel.com → ton projet → Environment Variables`)** : ajoute les variables une par une en choisissant le bon **Type** *(ne pas glisser-déposer tout le `.env` d'un coup car Vercel met tout en `Config`)*, clique sur **Save**, puis redéploie (**Deployments → ⋮ → Redeploy**) :
+     - **D'abord, sélectionner le type `Secret`** (sensibles, serveur uniquement) :
+       - `SUPABASE_SERVICE_ROLE_KEY` *(Secret key / `service_role`, serveur uniquement)*
+       - `EDITOR_PASSWORD` : **mot de passe de connexion principal au mode Édition du CMS (`/edit`)** — il peut le changer librement (min. 16 car. en prod)
+       - `EDITOR_SECRET` *(min. 32 car. hex, déjà généré dans `.env`)*
+       - `MCP_API_KEY` *(min. 24 car. alphanumérique / hex, déjà généré dans `.env`)*
+     - **Ensuite, sélectionner le type `Config`** (publiques / non sensibles) :
+       - `SITE_NAME`
+       - `NEXT_PUBLIC_SUPABASE_URL`
+       - `NEXT_PUBLIC_SUPABASE_ANON_KEY` *(Publishable key, commence par `sb_publishable_`)*
    - La commande s'il souhaite regénérer des clés aléatoires : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - **Guide de première connexion** (3 étapes) :
      1. Une fois le site redéployé sur Vercel, va sur `https://ton-site.com/edit`
