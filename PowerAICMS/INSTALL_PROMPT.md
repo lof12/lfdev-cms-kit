@@ -60,16 +60,26 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
      3. Zéro `dangerouslySetInnerHTML` dans `EditableText.tsx`.
      4. Protection Cloudflare Turnstile + rate limiting + CSRF `Origin`/`Host` actifs sur `/api/powerai-cms/auth`.
      5. Protection SSRF + magic bytes + blocage `.svg` actifs sur `/api/powerai-cms/upload` et `/api/mcp`.
-5. Dans ta **réponse finale**, rappelle à l'utilisateur :
-   - De coller `supabase/schema.sql` puis `supabase/seed.sql` dans le **SQL Editor de Supabase**.
-   - Les variables d'environnement à configurer dans **Vercel → Settings → Environment Variables** (et `.env.local`) :
+5. **Génère un fichier `.env` prêt à l'emploi** (en vérifiant que `.env` et `.env.local` sont bien ajoutés dans `.gitignore` pour ne jamais être commités sur GitHub) :
+   - Génère automatiquement les clés secrètes via le CLI `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (relancé une fois par secret) pour `EDITOR_SECRET`, `MCP_API_KEY` et (si utilisé) `MCP_OAUTH_CLIENT_SECRET`.
+   - Pré-remplis `EDITOR_PASSWORD` avec un mot de passe fort généré (16+ caractères : majuscules, minuscules, chiffres et caractères spéciaux), `SITE_NAME`, et laisse des placeholders clairs pour les clés Supabase et Cloudflare Turnstile.
+6. **Diagnostic rapide avant de conclure** : vérifie et affiche clairement en français simple :
+   - Que `/edit` se compile et s'ouvre correctement sans erreur.
+   - Quelles variables du fichier `.env` sont **prêtes** et lesquelles sont encore **vides / à compléter** (ex. clés Supabase et Turnstile).
+7. Dans ta **réponse finale** (**en français simple sans jargon technique**), guide l'utilisateur pas à pas :
+   - **Supabase** : va sur **supabase.com → ton projet → SQL Editor → New query**, colle le contenu de `supabase/schema.sql` et clique sur **Run**, puis fais pareil avec `supabase/seed.sql`.
+   - **Astuce Vercel (gain de temps)** : indique que le fichier `.env` (ignoré par `.gitignore`) est prêt — il n'a plus qu'à compléter les variables Supabase / Turnstile, puis **copier tout le contenu de `.env` d'un seul coup** et le coller dans **vercel.com → ton projet → Settings → Environment Variables**, cliquer sur **Save** et redéployer (**Deployments → ⋮ → Redeploy**) :
      - `SITE_NAME`
      - `NEXT_PUBLIC_SUPABASE_URL`
      - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
      - `SUPABASE_SERVICE_ROLE_KEY` *(serveur uniquement)*
-     - `EDITOR_PASSWORD` *(min. 16 car. en prod)*
-     - `EDITOR_SECRET` *(min. 32 car. hex)*
-     - `MCP_API_KEY` *(min. 24 car. alphanumérique / hex)*
+     - `EDITOR_PASSWORD` : **mot de passe de connexion principal au mode Édition du CMS (`/edit`)** — il peut le changer librement (min. 16 car. en prod)
+     - `EDITOR_SECRET` *(min. 32 car. hex, déjà généré dans `.env`)*
+     - `MCP_API_KEY` *(min. 24 car. alphanumérique / hex, déjà généré dans `.env`)*
      - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` & `TURNSTILE_SECRET_KEY` *(Cloudflare Turnstile)*
-   - La commande pour générer des clés aléatoires : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+   - La commande s'il souhaite regénérer des clés aléatoires : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+   - **Guide de première connexion** (3 étapes) :
+     1. Une fois le site redéployé sur Vercel, va sur `https://ton-site.com/edit`
+     2. Saisis ton mot de passe `EDITOR_PASSWORD`
+     3. Clique sur un texte ou une image pour le modifier, puis clique sur **Publier** (et si une clé manque, un message d'erreur clair indiquera laquelle ajouter sur Vercel).
 ```

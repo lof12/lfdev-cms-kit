@@ -49,13 +49,26 @@ Installer notre mini-CMS autonome **`FastAICMS`** depuis le dossier `FastAICMS/`
    - **Si une page `/blog` est détectée** : passe `initialArticles` (et `initialCategories` / `blogFile`) à `<EditorBar>` pour activer le menu dédié **« Gérer le blog »** (`BlogEditorModal.tsx` : édition du titre, du slug, et des catégories). Active l'édition visuelle **uniquement sur la page de l'article unique** (`/blog/[slug]`) : le contenu de l'article avec `<EditableText allowFormatting allowBlockHtml />` et **toutes** les images de l'article avec `<EditableImage>` (`position` / `positionPath`, `zoom` / `zoomPath` pour Repositionner / Bibliothèque / Changer l'image) ; garde le titre et la catégorie gérés dans « Gérer le blog ». Utilise `<ArticleDraftImage>` sur les cartes de la liste `/blog` pour refléter les brouillons d'images.
 3. Génère `GUIDE_CLIENT.md` à partir de `FastAICMS/GUIDE_CLIENT_TEMPLATE.md` en remplaçant `[NOM_DU_SITE]` et `[URL_DU_SITE]` (nomenclature MCP exacte : **`[NOM_DU_SITE] - MCP`**).
 4. Vérifie `npx tsc --noEmit` et `npm run build` (0 erreur).
-5. Dans ta **réponse finale** (directement dans la discussion), affiche à l'utilisateur la liste des variables à ajouter dans **Vercel → Settings → Environment Variables** (et dans `.env.local` pour le local) en précisant le format attendu pour chacune :
-   - `SITE_NAME` : nom affiché du site (utilisé pour `[SITE_NAME] - MCP`)
-   - `EDITOR_PASSWORD` : min. 16 car. (majuscules, minuscules, chiffres et caractères spéciaux)
-   - `EDITOR_SECRET` : min. 32 car. (hexadécimal **sans caractères spéciaux**)
-   - `MCP_API_KEY` : min. 24 car. (alphanumérique / hex **sans caractères spéciaux**)
-   - `MCP_OAUTH_CLIENT_ID` *(optionnel)* : sans espaces ni caractères spéciaux (ex. `fastai-cms-mcp`)
-   - `MCP_OAUTH_CLIENT_SECRET` *(optionnel)* : min. 32 car. (alphanumérique / hex **sans caractères spéciaux**)
-   - `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH` : pour créer `GITHUB_TOKEN` → **GitHub → Profil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Expiration : 1 year → Only select repositories** *(ce dépôt)* → **Contents : Read and write**
-   - Et donne-lui la commande compatible Windows / macOS / Linux pour générer les clés aléatoires : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (à relancer une fois par secret).
+5. **Génère un fichier `.env` prêt à l'emploi** (en vérifiant que `.env` et `.env.local` sont bien ajoutés dans `.gitignore` pour ne jamais être commités sur GitHub) :
+   - Génère automatiquement les clés secrètes via le CLI `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (relancé une fois par secret) pour `EDITOR_SECRET`, `MCP_API_KEY` et `MCP_OAUTH_CLIENT_SECRET`.
+   - Pré-remplis `EDITOR_PASSWORD` avec un mot de passe fort généré (16+ caractères : majuscules, minuscules, chiffres et caractères spéciaux), `SITE_NAME`, `MCP_OAUTH_CLIENT_ID` (`fastai-cms-mcp`), `GITHUB_BRANCH` (`main`), et laisse des placeholders clairs pour `GITHUB_TOKEN`, `GITHUB_OWNER` et `GITHUB_REPO`.
+6. **Diagnostic rapide avant de conclure** : vérifie et affiche clairement en français simple :
+   - Que `/edit` se compile et s'ouvre correctement sans erreur.
+   - Quelles variables du fichier `.env` sont **prêtes** et lesquelles sont encore **vides / à compléter** (ex. `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`).
+7. Dans ta **réponse finale** (directement dans la discussion, **en français simple sans jargon technique**), guide l'utilisateur pas à pas :
+   - Indique que le fichier `.env` (ignoré par `.gitignore`) est prêt avec les clés déjà générées.
+   - **Astuce Vercel (gain de temps)** : précise-lui qu'il peut **copier tout le contenu de son fichier `.env` d'un seul coup** et le coller directement dans **vercel.com → son projet → Settings → Environment Variables**, puis cliquer sur **Save** et redéployer (**Deployments → ⋮ → Redeploy**).
+   - Explique clairement chaque variable :
+     - **`EDITOR_PASSWORD`** : c'est le **mot de passe de connexion principal au mode Édition du CMS (`/edit`)** — il peut le changer librement par celui de son choix (min. 16 car. en prod : majuscules, minuscules, chiffres et caractères spéciaux).
+     - `SITE_NAME` : nom affiché du site (utilisé pour `[SITE_NAME] - MCP`)
+     - `EDITOR_SECRET` : min. 32 car. (hexadécimal **sans caractères spéciaux**, déjà généré dans `.env`)
+     - `MCP_API_KEY` : min. 24 car. (alphanumérique / hex **sans caractères spéciaux**, déjà généré dans `.env`)
+     - `MCP_OAUTH_CLIENT_ID` *(optionnel)* : sans espaces ni caractères spéciaux (ex. `fastai-cms-mcp`)
+     - `MCP_OAUTH_CLIENT_SECRET` *(optionnel)* : min. 32 car. (alphanumérique / hex **sans caractères spéciaux**, déjà généré dans `.env`)
+     - `GITHUB_TOKEN`, `GITHUB_OWNER`, `GITHUB_REPO`, `GITHUB_BRANCH` : pour créer `GITHUB_TOKEN` (sur le compte GitHub propriétaire du dépôt) → **GitHub → Profil → Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token → Expiration : 1 year → Only select repositories** *(ce dépôt)* → **Contents : Read and write**
+   - Rappelle la commande compatible Windows / macOS / Linux s'il souhaite regénérer des clés : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
+   - **Guide de première connexion** (3 étapes) :
+     1. Une fois le site redéployé sur Vercel, va sur `https://ton-site.com/edit`
+     2. Saisis ton mot de passe `EDITOR_PASSWORD`
+     3. Clique sur un texte ou une image pour le modifier, puis clique sur **Publier** (et si une clé manque, un message d'erreur clair indiquera laquelle ajouter sur Vercel).
 ```

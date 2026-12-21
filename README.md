@@ -1,6 +1,22 @@
 # `lfdev-cms-kits`
 
-Collection de kits CMS **auto-hébergés, sécurisés et prêts à l'emploi** pour projets **Next.js / React / Tailwind CSS** hébergés sur **Vercel**.
+Des mini-CMS **gratuits, sécurisés et prêts à l'emploi** pour modifier les textes et images de votre site **Next.js / Vercel** directement en ligne, sans coder.
+
+## Quel CMS choisir ?
+
+- **Vous avez juste un site vitrine sur GitHub + Vercel ?** → choisissez **[`FastAICMS/`](./FastAICMS/)** *(zéro base de données, tout est sauvegardé sur GitHub)*.
+- **Votre site utilise déjà Supabase (e-commerce, blog dynamique, app métier) ?** → choisissez **[`PowerAICMS/`](./PowerAICMS/)**.
+
+## Installation en 30 secondes (même sans savoir coder)
+
+1. Téléchargez ce dépôt (**Code → Download ZIP**) et copiez le dossier **`FastAICMS/`** (ou **`PowerAICMS/`**) à la racine de votre projet web.
+2. Ouvrez votre projet dans **Antigravity** ou **Cursor**.
+3. Copiez-collez ce message dans le chat de l'IA :
+
+```text
+Lis le fichier FastAICMS/INSTALL_PROMPT.md et suis toutes les étapes pour installer le CMS sur mon site. Explique-moi simplement ce que tu fais et ce que je dois copier sur Vercel.
+```
+*(Remplacez `FastAICMS` par `PowerAICMS` si vous avez choisi `PowerAICMS`.)*
 
 ## Kits disponibles
 
@@ -8,3 +24,7 @@ Collection de kits CMS **auto-hébergés, sécurisés et prêts à l'emploi** po
 | :--- | :--- | :--- |
 | **[`FastAICMS/`](./FastAICMS/)** | Sites vitrines, landing pages, catalogues légers | Zéro BDD (GitHub + `/edit` + MCP) |
 | **[`PowerAICMS/`](./PowerAICMS/)** | Sites dynamiques, e-commerce, apps métier | Supabase (Postgres + Storage + RLS) + `/edit` + MCP |
+
+## Licence
+
+Distribué gratuitement sous licence **[MIT](./LICENSE)** (utilisation personnelle et commerciale autorisée).
