@@ -19,7 +19,6 @@ import {
   unauthorizedOriginResponse,
   verifyPowSolution,
   verifySameOrigin,
-  verifyTurnstileToken,
 } from "@/powerai-cms/security";
 
 const powSchema = z.object({
@@ -33,7 +32,6 @@ const powSchema = z.object({
 const loginSchema = z.object({
   password: z.string().min(1).max(256),
   website: z.string().max(256).optional().default(""),
-  turnstileToken: z.string().max(4096).optional().default(""),
   pow: powSchema.optional(),
 });
 
@@ -101,7 +99,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { password, website, turnstileToken, pow } = parsed.data;
+    const { password, website, pow } = parsed.data;
 
     // Champ piège anti-robot (honeypot invisible pour les humains)
     if (website.trim()) {
@@ -113,35 +111,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Protection anti-bot :
-    // - Si Cloudflare Turnstile est configuré -> vérifie Turnstile.
-    // - Sinon -> vérifie le Proof-of-Work SHA-256 local (zéro compte tiers).
-    const turnstileCheck = await verifyTurnstileToken(turnstileToken, ip);
-    if (!turnstileCheck.ok) {
+    // Protection anti-bot Proof-of-Work SHA-256 locale (zéro compte tiers)
+    const powCheck = verifyPowSolution(pow, getSigningSecret());
+    if (!powCheck.ok) {
       await recordAuthFailure(ip);
       await delayMs(700);
       return NextResponse.json(
-        {
-          error:
-            turnstileCheck.error || "Vérification anti-robot échouée.",
-        },
-        {
-          status: turnstileCheck.misconfigured ? 503 : 400,
-          headers: SECURITY_HEADERS,
-        }
+        { error: powCheck.error || "Vérification anti-bot échouée." },
+        { status: 400, headers: SECURITY_HEADERS }
       );
-    }
-
-    if (turnstileCheck.skipped) {
-      const powCheck = verifyPowSolution(pow, getSigningSecret());
-      if (!powCheck.ok) {
-        await recordAuthFailure(ip);
-        await delayMs(700);
-        return NextResponse.json(
-          { error: powCheck.error || "Vérification anti-bot échouée." },
-          { status: 400, headers: SECURITY_HEADERS }
-        );
-      }
     }
 
     const pwCheck = verifyPassword(password);

@@ -58,11 +58,11 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
      1. RLS activée sur `cms_content`, `cms_audit_log`, `cms_drafts` et `cms_login_attempts`, zéro écriture pour `anon` (et zéro lecture publique sur `cms_audit_log` / `cms_drafts` / `cms_login_attempts`).
      2. Aucun import de `SUPABASE_SERVICE_ROLE_KEY` ou `@/powerai-cms/supabase` dans un composant `"use client"`.
      3. Zéro `dangerouslySetInnerHTML` dans `EditableText.tsx`.
-     4. Protection anti-bot **Proof-of-Work SHA-256** (ou Cloudflare Turnstile si configuré) + rate limiting persistant (`cms_login_attempts`) + CSRF `Origin`/`Host` actifs sur `/api/powerai-cms/auth`.
+     4. Protection anti-bot **Proof-of-Work SHA-256** + rate limiting persistant (`cms_login_attempts`) + CSRF `Origin`/`Host` actifs sur `/api/powerai-cms/auth`.
      5. Protection SSRF + magic bytes + blocage `.svg` actifs sur `/api/powerai-cms/upload` et `/api/mcp`.
 5. **Génère un fichier `.env` prêt à l'emploi** (en vérifiant que `.env` et `.env.local` sont bien ajoutés dans `.gitignore` pour ne jamais être commités sur GitHub) :
    - Génère automatiquement les clés secrètes via le CLI `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (relancé une fois par secret) pour `EDITOR_SECRET`, `MCP_API_KEY` et (si utilisé) `MCP_OAUTH_CLIENT_SECRET`.
-   - Pré-remplis `EDITOR_PASSWORD` avec un mot de passe fort généré (20+ caractères : majuscules, minuscules, chiffres et caractères spéciaux), `SITE_NAME`, et laisse des placeholders clairs (avec les commentaires d'aide) pour les clés Supabase (`sb_publishable_...` pour `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `sb_secret_...` / `service_role` pour `SUPABASE_SERVICE_ROLE_KEY`). Laisse **Turnstile commenté / optionnel** (l'anti-bot Proof-of-Work SHA-256 local fonctionne automatiquement sans compte Cloudflare).
+   - Pré-remplis `EDITOR_PASSWORD` avec un mot de passe fort généré (20+ caractères : majuscules, minuscules, chiffres et caractères spéciaux), `SITE_NAME`, et laisse des placeholders clairs (avec les commentaires d'aide) pour les clés Supabase (`sb_publishable_...` pour `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `sb_secret_...` / `service_role` pour `SUPABASE_SERVICE_ROLE_KEY`).
 6. **Diagnostic rapide avant de conclure** : vérifie et affiche clairement en français simple :
    - Que `/edit` se compile et s'ouvre correctement sans erreur.
    - Quelles variables du fichier `.env` sont **prêtes** et lesquelles sont encore **vides / à compléter** (ex. clés Supabase).
@@ -80,7 +80,6 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
      - `EDITOR_PASSWORD` : **mot de passe de connexion principal au mode Édition du CMS (`/edit`)** — il peut le changer librement (min. 16 car. en prod)
      - `EDITOR_SECRET` *(min. 32 car. hex, déjà généré dans `.env`)*
      - `MCP_API_KEY` *(min. 24 car. alphanumérique / hex, déjà généré dans `.env`)*
-     - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` & `TURNSTILE_SECRET_KEY` *(optionnel — seulement si le client utilise déjà Cloudflare ; sinon l'anti-bot SHA-256 intégré est actif)*
    - La commande s'il souhaite regénérer des clés aléatoires : `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`.
    - **Guide de première connexion** (3 étapes) :
      1. Une fois le site redéployé sur Vercel, va sur `https://ton-site.com/edit`

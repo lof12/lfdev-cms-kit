@@ -35,7 +35,7 @@ Conçu sur la même philosophie éditoriale que `FastAICMS`, mais propulsé par 
 
 - Authentification `/edit` par cookie `HttpOnly`, `Secure` (prod), `SameSite=Lax`, signé **HMAC-SHA256** (`EDITOR_SECRET` ≥ 32 car.), expiration **4 heures**.
 - Comparaison en temps constant (`SHA-256` + `crypto.timingSafeEqual`) sur `EDITOR_PASSWORD` (min. 16 car. en prod, refus si absent/vide) et `MCP_API_KEY` (min. 24 car. en prod).
-- Protection anti-bot **Proof-of-Work SHA-256 locale** (style ALTCHA, zéro compte tiers, zéro cookie tiers) active par défaut sur `/edit` — **Cloudflare Turnstile** reste supporté en option si les deux clés sont renseignées. Combinée au **honeypot invisible**, au **rate limiting persistant** par IP dans Supabase (`cms_login_attempts`, 5 tentatives / 15 min, Upstash Redis optionnel) et au délai artificiel **700 ms** sur échec.
+- Protection anti-bot **Proof-of-Work SHA-256 locale** (style ALTCHA, zéro compte tiers, zéro cookie tiers) active sur `/edit`, combinée au **honeypot invisible**, au **rate limiting persistant** par IP dans Supabase (`cms_login_attempts`, 5 tentatives / 15 min, Upstash Redis optionnel) et au délai artificiel **700 ms** sur échec.
 - Protection **CSRF** (`Origin` / `Host`) sur `POST` / `DELETE` de `/api/powerai-cms/*`.
 - Isolation stricte `import "server-only"` sur `supabase.ts`, `storage.ts` et `auth.ts` (`SUPABASE_SERVICE_ROLE_KEY` jamais exposée côté client).
 - Validation stricte **Zod**, anti-pollution de prototype (`__proto__`, `constructor`, `prototype`), payload max **1 Mo**.

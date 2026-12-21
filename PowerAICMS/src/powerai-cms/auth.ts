@@ -48,8 +48,6 @@ export function checkProdEnvSecurity(): {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim() || "";
   const supabaseAnon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() || "";
   const supabaseService = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
-  const turnstileSite = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || "";
-  const turnstileSecret = process.env.TURNSTILE_SECRET_KEY?.trim() || "";
 
   if (
     !password ||
@@ -73,12 +71,6 @@ export function checkProdEnvSecurity(): {
   if (!supabaseUrl || !supabaseAnon || !supabaseService) {
     issues.push(
       "Configuration Supabase incomplète (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY)."
-    );
-  }
-  // Turnstile est optionnel : s'il n'est pas configuré, le Proof-of-Work SHA-256 local prend le relais.
-  if ((turnstileSite && !turnstileSecret) || (!turnstileSite && turnstileSecret)) {
-    issues.push(
-      "Configuration Cloudflare Turnstile incomplète (renseignez les deux clés NEXT_PUBLIC_TURNSTILE_SITE_KEY et TURNSTILE_SECRET_KEY, ou laissez les deux vides)."
     );
   }
 

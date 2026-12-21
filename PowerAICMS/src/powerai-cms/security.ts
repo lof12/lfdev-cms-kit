@@ -46,68 +46,6 @@ export function getClientIp(req: NextRequest): string {
   return req.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
-// Vérification Cloudflare Turnstile (optionnelle : active uniquement si TURNSTILE_SECRET_KEY est définie)
-// Sinon, PowerAICMS utilise la protection anti-bot Proof-of-Work SHA-256 locale intégrée.
-export async function verifyTurnstileToken(
-  token: string,
-  ip?: string
-): Promise<{ ok: boolean; skipped?: boolean; misconfigured?: boolean; error?: string }> {
-  const secret = process.env.TURNSTILE_SECRET_KEY?.trim() || "";
-  if (!secret) {
-    return { ok: true, skipped: true };
-  }
-
-  const trimmedToken = token.trim();
-  if (!trimmedToken) {
-    return {
-      ok: false,
-      error: "Veuillez valider la vérification anti-robot (Turnstile).",
-    };
-  }
-
-  try {
-    const form = new URLSearchParams();
-    form.set("secret", secret);
-    form.set("response", trimmedToken);
-    if (ip && ip !== "unknown") {
-      form.set("remoteip", ip);
-    }
-
-    const res = await fetch(
-      "https://challenges.cloudflare.com/turnstile/v0/siteverify",
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: form.toString(),
-        cache: "no-store",
-        signal: AbortSignal.timeout(8000),
-      }
-    );
-
-    if (!res.ok) {
-      return {
-        ok: false,
-        error: "Échec de la vérification anti-robot. Réessayez.",
-      };
-    }
-
-    const data = (await res.json()) as { success?: boolean };
-    if (!data.success) {
-      return {
-        ok: false,
-        error: "Vérification anti-robot refusée ou expirée. Réessayez.",
-      };
-    }
-
-    return { ok: true };
-  } catch {
-    return {
-      ok: false,
-      error: "Impossible de joindre le service anti-robot (Turnstile).",
-    };
-  }
-}
-
 // Proof-of-Work SHA-256 local (style ALTCHA — 0 compte tiers, 0 dépendance, 0 tracking)
 const POW_TTL_SECONDS = 5 * 60; // 5 minutes
 const POW_DEFAULT_DIFFICULTY = 4; // 4 zéros hex (~65k hash max, ~50-200 ms navigateur)
