@@ -26,11 +26,13 @@ import {
 import { useEditor } from "./EditorProvider";
 import {
   ChromeEditorModal,
+  type ChromeEditorConfig,
   type ChromeNavData,
   type ChromeSiteData,
 } from "./ChromeEditorModal";
 import { SeoEditorModal, type SeoPageEntry } from "./SeoEditorModal";
 import { BlogEditorModal, type BlogArticleEntry } from "./BlogEditorModal";
+import { CmsModalPortal } from "./useCmsTheme";
 
 export interface DashboardLink {
   href: string;
@@ -43,6 +45,7 @@ export function EditorBar({
   links = DEFAULT_LINKS,
   initialSite,
   initialNav,
+  chromeConfig,
   initialSeoPages,
   initialArticles,
   initialCategories,
@@ -51,6 +54,7 @@ export function EditorBar({
   links?: DashboardLink[];
   initialSite?: ChromeSiteData;
   initialNav?: ChromeNavData;
+  chromeConfig?: ChromeEditorConfig;
   initialSeoPages?: SeoPageEntry[];
   initialArticles?: BlogArticleEntry[];
   initialCategories?: string[];
@@ -262,13 +266,13 @@ export function EditorBar({
             </button>
             {sidebarOpen && (
               <p className="px-1 text-[10px] leading-snug text-slate-400">
-                Mise en ligne immédiate dans Supabase (aucun rebuild requis).
+                Envoie toutes vos modifications en une seule fois pour la mise en ligne.
               </p>
             )}
           </div>
         </nav>
 
-        <div className="border-t border-slate-800 p-2.5 pb-16">
+        <div className="border-t border-slate-800 px-2.5 pb-6 pt-3">
           <button
             type="button"
             onClick={() => setShowLogoutConfirm(true)}
@@ -323,13 +327,13 @@ export function EditorBar({
             Mode Édition
           </span>
 
-          <span className="rounded-md bg-white/10 px-2 py-0.5 text-xs font-semibold text-slate-200">
+          <span className="text-xs text-slate-300">
             {dirtyCount > 0
-              ? `${dirtyCount} modif${dirtyCount > 1 ? "s" : ""}`
-              : "0 modif"}
+              ? `${dirtyCount} modif${dirtyCount > 1 ? "s" : ""} en brouillon`
+              : "Aucune modif"}
           </span>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={resetAll}
@@ -342,19 +346,8 @@ export function EditorBar({
 
             <button
               type="button"
-              onClick={saveDraft}
-              disabled={!hasUnsavedChanges || saving}
-              title="Enregistrer le brouillon localement (Ctrl+S)"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/20 px-2.5 py-1.5 text-xs font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-40"
-            >
-              <Save className="h-3.5 w-3.5" />
-              Brouillon
-            </button>
-
-            <button
-              type="button"
               onClick={togglePreview}
-              title="Voir le rendu exact avec vos modifications"
+              title="Voir le rendu exact avec vos brouillons"
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-400 transition hover:bg-sky-500/25"
             >
               <Eye className="h-3.5 w-3.5" />
@@ -363,23 +356,13 @@ export function EditorBar({
 
             <button
               type="button"
-              onClick={publish}
-              disabled={dirtyCount === 0 || saving}
-              title="Publier instantanément sur le site"
+              onClick={saveDraft}
+              disabled={!hasUnsavedChanges || saving}
+              title="Enregistrer le brouillon localement (Ctrl+S)"
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-sky-600 disabled:opacity-40"
             >
-              <CloudUpload className="h-3.5 w-3.5" />
-              {saving ? "Publication..." : "Publier"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setShowLogoutConfirm(true)}
-              title="Déconnexion"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-400/35 px-2.5 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-red-500/15 hover:text-red-200"
-            >
-              <LogOut className="h-3.5 w-3.5" />
-              Déconnexion
+              <Save className="h-3.5 w-3.5" />
+              Enregistrer
             </button>
           </div>
         </div>
@@ -392,6 +375,7 @@ export function EditorBar({
             mode={modalMode}
             initialSite={initialSite}
             initialNav={initialNav}
+            chromeConfig={chromeConfig}
             onClose={() => setModalMode(null)}
           />
         )}
@@ -413,17 +397,12 @@ export function EditorBar({
       )}
 
       {showLogoutConfirm && (
-        <div
-          className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
-          style={{ position: "fixed", inset: 0, zIndex: 10000 }}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="logout-confirm-title"
-          onClick={() => setShowLogoutConfirm(false)}
-        >
+        <CmsModalPortal onBackdropClick={() => setShowLogoutConfirm(false)}>
           <div
             className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="logout-confirm-title"
           >
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
               <LogOut className="h-5 w-5" />
@@ -459,7 +438,7 @@ export function EditorBar({
               </button>
             </div>
           </div>
-        </div>
+        </CmsModalPortal>
       )}
     </>,
     document.body

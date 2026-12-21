@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Award,
   BadgeCheck,
@@ -118,6 +119,11 @@ export function EditableIcon({
       ? draftValue
       : value || fallback;
   const [open, setOpen] = useState(false);
+  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
   const [query, setQuery] = useState("");
   const [fullIcons, setFullIcons] = useState<Record<string, LucideIcon> | null>(
     null
@@ -160,10 +166,25 @@ export function EditableIcon({
   return (
     <div className="relative inline-block">
       <button
+        ref={triggerRef}
         type="button"
         onClick={(e) => {
           e.preventDefault();
           e.stopPropagation();
+          if (!open && triggerRef.current) {
+            const rect = triggerRef.current.getBoundingClientRect();
+            const width = 288;
+            const left = Math.max(
+              12,
+              Math.min(rect.left, window.innerWidth - width - 12)
+            );
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const top =
+              spaceBelow >= 340
+                ? rect.bottom + 8
+                : Math.max(12, rect.top - 340);
+            setPopoverPos({ top, left });
+          }
           setOpen((v) => !v);
         }}
         title={label ? `Changer l'icône : ${label}` : "Cliquer pour changer l'icône"}
@@ -172,14 +193,31 @@ export function EditableIcon({
         <Icon className={className} />
       </button>
 
-      {open && (
-        <div
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          className="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-xl"
-        >
+      {open &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <>
+            <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                zIndex: 2147482999,
+              }}
+              onClick={() => setOpen(false)}
+            />
+            <div
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              style={{
+                position: "fixed",
+                top: popoverPos.top,
+                left: popoverPos.left,
+                zIndex: 2147483000,
+              }}
+              className="w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-2xl"
+            >
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-bold text-[#062462]">
               Choisir une icône
@@ -240,8 +278,10 @@ export function EditableIcon({
                 : "Charger toute la bibliothèque (1 500+)"}
             </button>
           )}
-        </div>
-      )}
+            </div>
+          </>,
+          document.body
+        )}
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Search, X } from "lucide-react";
 import { useEditor } from "./EditorProvider";
+import { CmsModalPortal } from "./useCmsTheme";
 
 export interface SeoPageEntry {
   scope: string;
@@ -48,8 +49,11 @@ export function SeoEditorModal({ pages, onClose }: SeoEditorModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white text-[#071230] shadow-2xl">
+    <CmsModalPortal onBackdropClick={onClose}>
+      <div
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-[#071230] shadow-2xl"
+        style={{ maxHeight: "90vh" }}
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div className="flex items-center gap-2">
             <Search className="h-5 w-5 text-[#2ca5da]" />
@@ -156,7 +160,7 @@ export function SeoEditorModal({ pages, onClose }: SeoEditorModalProps) {
 
         <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-6 py-3.5">
           <p className="text-[11px] text-slate-500">
-            Ajouté au brouillon — cliquez sur « Publier » pour mettre en ligne instantanément.
+            Ajouté au brouillon — cliquez sur « Publier » pour mettre en ligne.
           </p>
           <button
             type="button"
@@ -167,6 +171,6 @@ export function SeoEditorModal({ pages, onClose }: SeoEditorModalProps) {
           </button>
         </div>
       </div>
-    </div>
+    </CmsModalPortal>
   );
 }

@@ -9,9 +9,14 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const ROOT = process.cwd();
-const APP_DIR = path.join(ROOT, "src", "app");
-const COMPONENTS_DIR = path.join(ROOT, "src", "components");
+const ROOT = process.argv[2] ? path.resolve(process.argv[2]) : process.cwd();
+const CANDIDATE_SRCS = ["src", "frontend/src", "web/src", "apps/web/src"];
+const SRC_DIR =
+  CANDIDATE_SRCS.map((rel) => path.join(ROOT, rel)).find((p) =>
+    fs.existsSync(path.join(p, "app"))
+  ) ?? path.join(ROOT, "src");
+const APP_DIR = path.join(SRC_DIR, "app");
+const COMPONENTS_DIR = path.join(SRC_DIR, "components");
 const IGNORED_DIRS = new Set([
   "api",
   "edit",

@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useEditor } from "./EditorProvider";
+import { CmsModalPortal } from "./useCmsTheme";
 
 export interface NavLinkItem {
   label: string;
@@ -35,15 +36,43 @@ export interface ChromeSiteData {
 
 export interface ChromeNavData {
   headerLinks: NavLinkItem[];
+  ctaLabel?: string;
+  ctaHref?: string;
+  accountLabel?: string;
   footerNavTitle: string;
   footerContactTitle: string;
   footerLinks: NavLinkItem[];
+}
+
+export interface ChromeEditorConfig {
+  header?: {
+    showLogo?: boolean;
+    showName?: boolean;
+    showSubtitle?: boolean;
+    showPhone?: boolean;
+    showCta?: boolean;
+    showAccountButton?: boolean;
+    showLinks?: boolean;
+  };
+  footer?: {
+    showLogo?: boolean;
+    showDescription?: boolean;
+    showNavTitle?: boolean;
+    showContactTitle?: boolean;
+    showPhone?: boolean;
+    showEmail?: boolean;
+    showAddress?: boolean;
+    showHours?: boolean;
+    showCopyright?: boolean;
+    showLinks?: boolean;
+  };
 }
 
 interface ChromeEditorModalProps {
   mode: "header" | "footer";
   initialSite: ChromeSiteData;
   initialNav: ChromeNavData;
+  chromeConfig?: ChromeEditorConfig;
   siteScope?: string;
   navScope?: string;
   onClose: () => void;
@@ -62,10 +91,32 @@ export function ChromeEditorModal({
   mode,
   initialSite,
   initialNav,
+  chromeConfig,
   siteScope = "siteSettings",
   navScope = "navigation",
   onClose,
 }: ChromeEditorModalProps) {
+  const hc = {
+    showLogo: chromeConfig?.header?.showLogo ?? true,
+    showName: chromeConfig?.header?.showName ?? true,
+    showSubtitle: chromeConfig?.header?.showSubtitle ?? true,
+    showPhone: chromeConfig?.header?.showPhone ?? true,
+    showCta: chromeConfig?.header?.showCta ?? false,
+    showAccountButton: chromeConfig?.header?.showAccountButton ?? false,
+    showLinks: chromeConfig?.header?.showLinks ?? true,
+  };
+  const fc = {
+    showLogo: chromeConfig?.footer?.showLogo ?? true,
+    showDescription: chromeConfig?.footer?.showDescription ?? true,
+    showNavTitle: chromeConfig?.footer?.showNavTitle ?? true,
+    showContactTitle: chromeConfig?.footer?.showContactTitle ?? true,
+    showPhone: chromeConfig?.footer?.showPhone ?? true,
+    showEmail: chromeConfig?.footer?.showEmail ?? true,
+    showAddress: chromeConfig?.footer?.showAddress ?? true,
+    showHours: chromeConfig?.footer?.showHours ?? true,
+    showCopyright: chromeConfig?.footer?.showCopyright ?? true,
+    showLinks: chromeConfig?.footer?.showLinks ?? true,
+  };
   const { dirtyFields, publishedOverlay, updateField } = useEditor();
 
   function readDraft<T>(scope: string, path: string, fallback: T): T {
@@ -290,6 +341,24 @@ export function ChromeEditorModal({
           },
           {
             scope: navScope,
+            path: "ctaLabel",
+            value: nav.ctaLabel ?? "",
+            initial: initialNav.ctaLabel ?? "",
+          },
+          {
+            scope: navScope,
+            path: "ctaHref",
+            value: nav.ctaHref ?? "",
+            initial: initialNav.ctaHref ?? "",
+          },
+          {
+            scope: navScope,
+            path: "accountLabel",
+            value: nav.accountLabel ?? "",
+            initial: initialNav.accountLabel ?? "",
+          },
+          {
+            scope: navScope,
             path: "headerLinks",
             value: nav.headerLinks,
             initial: initialNav.headerLinks,
@@ -380,8 +449,11 @@ export function ChromeEditorModal({
   }
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl bg-white text-[#071230] shadow-2xl">
+    <CmsModalPortal onBackdropClick={onClose}>
+      <div
+        className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-[#071230] shadow-2xl"
+        style={{ maxHeight: "90vh" }}
+      >
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <h2 className="font-heading text-lg font-extrabold text-[#062462]">
             {isHeader
@@ -400,6 +472,7 @@ export function ChromeEditorModal({
 
         <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5 text-sm">
           {/* Logo */}
+          {(isHeader ? hc.showLogo : fc.showLogo) && (
           <div className="rounded-xl border border-slate-200 bg-[#f4f6f9] p-4">
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
               Logo {isHeader ? "En-tête" : "Pied de page"}
@@ -434,148 +507,215 @@ export function ChromeEditorModal({
               </button>
             </div>
           </div>
+          )}
 
           {/* Bouton / Coordonnées */}
           {isHeader ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Nom affiché
-                </label>
-                <input
-                  value={site.name}
-                  onChange={(e) => setSite({ ...site, name: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Sous-titre
-                </label>
-                <input
-                  value={site.headerSubtitle}
-                  onChange={(e) =>
-                    setSite({ ...site, headerSubtitle: e.target.value })
-                  }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Texte bouton appel
-                </label>
-                <input
-                  value={site.phone}
-                  onChange={(e) => setSite({ ...site, phone: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Numéro tel: (sans espaces)
-                </label>
-                <input
-                  value={site.phoneHref}
-                  onChange={(e) =>
-                    setSite({ ...site, phoneHref: e.target.value })
-                  }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
+              {hc.showName && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Nom affiché
+                  </label>
+                  <input
+                    value={site.name}
+                    onChange={(e) => setSite({ ...site, name: e.target.value })}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {hc.showSubtitle && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Sous-titre
+                  </label>
+                  <input
+                    value={site.headerSubtitle}
+                    onChange={(e) =>
+                      setSite({ ...site, headerSubtitle: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {hc.showPhone && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600">
+                      Texte bouton appel
+                    </label>
+                    <input
+                      value={site.phone}
+                      onChange={(e) => setSite({ ...site, phone: e.target.value })}
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600">
+                      Numéro tel: (sans espaces)
+                    </label>
+                    <input
+                      value={site.phoneHref}
+                      onChange={(e) =>
+                        setSite({ ...site, phoneHref: e.target.value })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </>
+              )}
+              {hc.showCta && (
+                <>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600">
+                      Texte bouton principal (CTA)
+                    </label>
+                    <input
+                      value={nav.ctaLabel ?? ""}
+                      onChange={(e) =>
+                        setNav({ ...nav, ctaLabel: e.target.value })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600">
+                      Lien bouton principal
+                    </label>
+                    <input
+                      value={nav.ctaHref ?? ""}
+                      onChange={(e) =>
+                        setNav({ ...nav, ctaHref: e.target.value })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                    />
+                  </div>
+                </>
+              )}
+              {hc.showAccountButton && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Texte bouton compte / connexion
+                  </label>
+                  <input
+                    value={nav.accountLabel ?? "Mon compte"}
+                    onChange={(e) =>
+                      setNav({ ...nav, accountLabel: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
             </div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600">
-                  Texte de présentation
-                </label>
-                <textarea
-                  rows={2}
-                  value={site.footerText}
-                  onChange={(e) =>
-                    setSite({ ...site, footerText: e.target.value })
-                  }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Titre colonne Navigation
-                </label>
-                <input
-                  value={nav.footerNavTitle}
-                  onChange={(e) =>
-                    setNav({ ...nav, footerNavTitle: e.target.value })
-                  }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Titre colonne Contact
-                </label>
-                <input
-                  value={nav.footerContactTitle}
-                  onChange={(e) =>
-                    setNav({ ...nav, footerContactTitle: e.target.value })
-                  }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Téléphone
-                </label>
-                <input
-                  value={site.phone}
-                  onChange={(e) => setSite({ ...site, phone: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Email
-                </label>
-                <input
-                  value={site.email}
-                  onChange={(e) => setSite({ ...site, email: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Horaires
-                </label>
-                <input
-                  value={site.hours}
-                  onChange={(e) => setSite({ ...site, hours: e.target.value })}
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-semibold text-slate-600">
-                  Zone / Adresse
-                </label>
-                <input
-                  value={site.address}
-                  onChange={(e) =>
-                    setSite({ ...site, address: e.target.value })
-                  }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-slate-600">
-                  Copyright
-                </label>
-                <input
-                  value={site.copyrightText}
-                  onChange={(e) =>
-                    setSite({ ...site, copyrightText: e.target.value })
-                  }
-                  className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-                />
-              </div>
+              {fc.showDescription && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Texte de présentation
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={site.footerText}
+                    onChange={(e) =>
+                      setSite({ ...site, footerText: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {fc.showNavTitle && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Titre colonne Navigation
+                  </label>
+                  <input
+                    value={nav.footerNavTitle}
+                    onChange={(e) =>
+                      setNav({ ...nav, footerNavTitle: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {fc.showContactTitle && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Titre colonne Contact
+                  </label>
+                  <input
+                    value={nav.footerContactTitle}
+                    onChange={(e) =>
+                      setNav({ ...nav, footerContactTitle: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {fc.showPhone && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Téléphone
+                  </label>
+                  <input
+                    value={site.phone}
+                    onChange={(e) => setSite({ ...site, phone: e.target.value })}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {fc.showEmail && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Email
+                  </label>
+                  <input
+                    value={site.email}
+                    onChange={(e) => setSite({ ...site, email: e.target.value })}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {fc.showHours && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Horaires
+                  </label>
+                  <input
+                    value={site.hours}
+                    onChange={(e) => setSite({ ...site, hours: e.target.value })}
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {fc.showAddress && (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Zone / Adresse
+                  </label>
+                  <input
+                    value={site.address}
+                    onChange={(e) =>
+                      setSite({ ...site, address: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
+              {fc.showCopyright && (
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-600">
+                    Copyright
+                  </label>
+                  <input
+                    value={site.copyrightText}
+                    onChange={(e) =>
+                      setSite({ ...site, copyrightText: e.target.value })
+                    }
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </div>
+              )}
             </div>
           )}
 
@@ -695,7 +835,7 @@ export function ChromeEditorModal({
 
         <div className="flex items-center justify-between gap-2 border-t border-slate-200 bg-slate-50 px-6 py-3.5">
           <p className="text-[11px] text-slate-500">
-            Ajouté au brouillon — cliquez sur « Publier » pour mettre en ligne instantanément.
+            Ajouté au brouillon — cliquez sur « Publier » pour mettre en ligne.
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -711,11 +851,11 @@ export function ChromeEditorModal({
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#2ca5da] px-4 py-2 text-xs font-bold text-white hover:bg-[#2390c0]"
             >
               <Save className="h-3.5 w-3.5" />
-              Appliquer
+              Enregistrer
             </button>
           </div>
         </div>
       </div>
-    </div>
+    </CmsModalPortal>
   );
 }

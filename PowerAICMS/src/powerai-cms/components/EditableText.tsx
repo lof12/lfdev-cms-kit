@@ -45,7 +45,6 @@ export function EditableText({
   } = useEditor();
   const ref = useRef<HTMLElement | null>(null);
   const [focused, setFocused] = useState(false);
-  const [hovered, setHovered] = useState(false);
   const [charCount, setCharCount] = useState(value.length);
 
   const key = `${scope}::${path}`;
@@ -72,22 +71,9 @@ export function EditableText({
   const nearLimit = Boolean(
     maxLength && focused && charCount >= maxLength * 0.85
   );
-  const showLabelBadge = Boolean(label && (hovered || focused));
 
   return (
-    <span
-      className="relative inline"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-    >
-      {showLabelBadge && (
-        <span
-          contentEditable={false}
-          className="pointer-events-none absolute -top-6 left-0 z-40 whitespace-nowrap rounded bg-[#071230] px-1.5 py-0.5 text-[10px] font-bold tracking-normal text-white shadow"
-        >
-          {label}
-        </span>
-      )}
+    <span className="relative inline">
 
       {(nearLimit || isEmptyError) && (
         <span

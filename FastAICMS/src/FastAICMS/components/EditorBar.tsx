@@ -26,6 +26,7 @@ import {
 import { useEditor } from "./EditorProvider";
 import {
   ChromeEditorModal,
+  type ChromeEditorConfig,
   type ChromeNavData,
   type ChromeSiteData,
 } from "./ChromeEditorModal";
@@ -43,6 +44,7 @@ export function EditorBar({
   links = DEFAULT_LINKS,
   initialSite,
   initialNav,
+  chromeConfig,
   initialSeoPages,
   initialArticles,
   initialCategories,
@@ -51,6 +53,7 @@ export function EditorBar({
   links?: DashboardLink[];
   initialSite?: ChromeSiteData;
   initialNav?: ChromeNavData;
+  chromeConfig?: ChromeEditorConfig;
   initialSeoPages?: SeoPageEntry[];
   initialArticles?: BlogArticleEntry[];
   initialCategories?: string[];
@@ -250,13 +253,13 @@ export function EditorBar({
               type="button"
               onClick={publish}
               disabled={dirtyCount === 0 || saving}
-              title="Mettre en ligne — Publier"
+              title="Publier"
               className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-sky-500 px-3 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-sky-600 disabled:opacity-40"
             >
               <CloudUpload className="h-4 w-4 shrink-0" />
               {sidebarOpen && (
                 <span className="truncate">
-                  {saving ? "Publication..." : "Mettre en ligne — Publier"}
+                  {saving ? "Publication..." : "Publier"}
                 </span>
               )}
             </button>
@@ -268,15 +271,15 @@ export function EditorBar({
           </div>
         </nav>
 
-        <div className="border-t border-slate-800 p-2.5 pb-16">
+        <div className="border-t border-slate-800 px-2.5 pb-6 pt-3">
           <button
             type="button"
             onClick={() => setShowLogoutConfirm(true)}
-            title="Quitter le mode Édition"
+            title="Déconnexion"
             className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-white/15 px-2.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-white/10 hover:text-white"
           >
             <LogOut className="h-3.5 w-3.5 shrink-0" />
-            {sidebarOpen && <span>Quitter le mode Édition</span>}
+            {sidebarOpen && <span>Déconnexion</span>}
           </button>
         </div>
       </aside>
@@ -342,6 +345,16 @@ export function EditorBar({
 
             <button
               type="button"
+              onClick={togglePreview}
+              title="Voir le rendu exact avec vos brouillons"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-400 transition hover:bg-sky-500/25"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              Aperçu
+            </button>
+
+            <button
+              type="button"
               onClick={saveDraft}
               disabled={!hasUnsavedChanges || saving}
               title="Enregistrer le brouillon localement (Ctrl+S)"
@@ -349,16 +362,6 @@ export function EditorBar({
             >
               <Save className="h-3.5 w-3.5" />
               Enregistrer
-            </button>
-
-            <button
-              type="button"
-              onClick={togglePreview}
-              title="Voir le rendu exact avec vos brouillons"
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-sky-400/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-400 transition hover:bg-sky-500/25"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              Aperçu
             </button>
           </div>
         </div>
@@ -371,6 +374,7 @@ export function EditorBar({
             mode={modalMode}
             initialSite={initialSite}
             initialNav={initialNav}
+            chromeConfig={chromeConfig}
             onClose={() => setModalMode(null)}
           />
         )}
@@ -401,19 +405,20 @@ export function EditorBar({
           onClick={() => setShowLogoutConfirm(false)}
         >
           <div
-            className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-2xl border border-slate-700 bg-slate-950 p-6 text-white shadow-2xl"
+            style={{ backgroundColor: "#020617", color: "#ffffff", borderColor: "#334155" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-50 text-red-600">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-red-500/15 text-red-400">
               <LogOut className="h-5 w-5" />
             </div>
             <h2
               id="logout-confirm-title"
-              className="mt-4 text-base font-bold text-slate-900"
+              className="mt-4 text-base font-bold text-white"
             >
               Êtes-vous sûr de vouloir quitter le mode Édition ?
             </h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-slate-500">
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
               {dirtyCount > 0
                 ? `Vous avez ${dirtyCount} modification${dirtyCount > 1 ? "s" : ""} non mise${dirtyCount > 1 ? "s" : ""} en ligne. Pensez à publier avant de vous déconnecter.`
                 : "Pensez à mettre en ligne vos modifications si vous souhaitez les publier avant de vous déconnecter."}
@@ -422,7 +427,7 @@ export function EditorBar({
               <button
                 type="button"
                 onClick={() => setShowLogoutConfirm(false)}
-                className="cursor-pointer rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                className="cursor-pointer rounded-xl border border-slate-600 bg-slate-800 px-4 py-2 text-xs font-semibold text-white transition hover:bg-slate-700"
               >
                 Annuler
               </button>
@@ -432,7 +437,7 @@ export function EditorBar({
                   setShowLogoutConfirm(false);
                   logout();
                 }}
-                className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+                className="cursor-pointer rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-500"
               >
                 Déconnexion
               </button>

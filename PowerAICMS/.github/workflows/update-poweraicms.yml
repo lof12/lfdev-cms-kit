@@ -16,16 +16,32 @@ jobs:
       - name: Checkout site repository
         uses: actions/checkout@v5
 
+      - name: Detect Next.js app root
+        id: detect
+        run: |
+          APP_ROOT="."
+          if [ -d "frontend/src/powerai-cms" ]; then
+            APP_ROOT="frontend"
+          elif [ ! -d "src/powerai-cms" ]; then
+            FOUND=$(find . -maxdepth 4 -path "*/src/powerai-cms" -type d | head -n 1 || true)
+            if [ -n "$FOUND" ]; then
+              APP_ROOT="${FOUND%/src/powerai-cms}"
+            fi
+          fi
+          echo "Detected app root: $APP_ROOT"
+          echo "app_root=$APP_ROOT" >> "$GITHUB_OUTPUT"
+
       - name: Fetch latest PowerAICMS
         run: |
-          git clone --depth 1 --branch main https://github.com/lof12/lfdev-cms-kit.git /tmp/lfdev-cms-kits
-          rm -rf src/powerai-cms src/app/api/powerai-cms src/app/api/mcp src/app/.well-known
-          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/powerai-cms src/powerai-cms
-          mkdir -p src/app/edit src/app/api src/app/.well-known
-          cp /tmp/lfdev-cms-kits/PowerAICMS/src/app/edit/page.tsx src/app/edit/page.tsx
-          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/api/powerai-cms src/app/api/powerai-cms
-          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/api/mcp src/app/api/mcp
-          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/.well-known/* src/app/.well-known/
+          APP_ROOT="${{ steps.detect.outputs.app_root }}"
+          git clone --depth 1 --branch main https://github.com/lof12/lfdev-cms-kits.git /tmp/lfdev-cms-kits
+          rm -rf "$APP_ROOT/src/powerai-cms" "$APP_ROOT/src/app/api/powerai-cms" "$APP_ROOT/src/app/api/mcp" "$APP_ROOT/src/app/.well-known"
+          mkdir -p "$APP_ROOT/src" "$APP_ROOT/src/app/edit" "$APP_ROOT/src/app/api" "$APP_ROOT/src/app/.well-known"
+          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/powerai-cms "$APP_ROOT/src/powerai-cms"
+          cp /tmp/lfdev-cms-kits/PowerAICMS/src/app/edit/page.tsx "$APP_ROOT/src/app/edit/page.tsx"
+          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/api/powerai-cms "$APP_ROOT/src/app/api/powerai-cms"
+          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/api/mcp "$APP_ROOT/src/app/api/mcp"
+          cp -r /tmp/lfdev-cms-kits/PowerAICMS/src/app/.well-known/* "$APP_ROOT/src/app/.well-known/"
           rm -rf /tmp/lfdev-cms-kits
 
       - name: Check for changes
@@ -42,10 +58,10 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
-          cache: "npm"
 
       - name: Install dependencies & verify build
         if: steps.diff.outputs.changed == 'true'
+        working-directory: ${{ steps.detect.outputs.app_root }}
         run: |
           npm install --legacy-peer-deps
           npx tsc --noEmit
@@ -54,8 +70,9 @@ jobs:
       - name: Commit & push PowerAICMS update
         if: steps.diff.outputs.changed == 'true'
         run: |
+          APP_ROOT="${{ steps.detect.outputs.app_root }}"
           git config user.name "PowerAICMS Updater"
           git config user.email "90331149+lof12@users.noreply.github.com"
-          git add src/powerai-cms src/app/edit/page.tsx src/app/api/powerai-cms src/app/api/mcp src/app/.well-known
+          git add "$APP_ROOT/src/powerai-cms" "$APP_ROOT/src/app/edit/page.tsx" "$APP_ROOT/src/app/api/powerai-cms" "$APP_ROOT/src/app/api/mcp" "$APP_ROOT/src/app/.well-known"
           git commit -m "chore(cms): update PowerAICMS"
           git push

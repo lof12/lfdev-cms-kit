@@ -16,16 +16,32 @@ jobs:
       - name: Checkout site repository
         uses: actions/checkout@v5
 
+      - name: Detect Next.js app root
+        id: detect
+        run: |
+          APP_ROOT="."
+          if [ -d "frontend/src/FastAICMS" ]; then
+            APP_ROOT="frontend"
+          elif [ ! -d "src/FastAICMS" ]; then
+            FOUND=$(find . -maxdepth 4 -path "*/src/FastAICMS" -type d | head -n 1 || true)
+            if [ -n "$FOUND" ]; then
+              APP_ROOT="${FOUND%/src/FastAICMS}"
+            fi
+          fi
+          echo "Detected app root: $APP_ROOT"
+          echo "app_root=$APP_ROOT" >> "$GITHUB_OUTPUT"
+
       - name: Fetch latest FastAICMS
         run: |
-          git clone --depth 1 --branch main https://github.com/lof12/lfdev-cms-kit.git /tmp/lfdev-cms-kits
-          rm -rf src/FastAICMS src/app/api/fastai-cms src/app/api/mcp src/app/.well-known
-          cp -r /tmp/lfdev-cms-kits/FastAICMS/src/FastAICMS src/FastAICMS
-          mkdir -p src/app/edit src/app/api src/app/.well-known
-          cp /tmp/lfdev-cms-kits/FastAICMS/src/app/edit/page.tsx src/app/edit/page.tsx
-          cp -r /tmp/lfdev-cms-kits/FastAICMS/src/app/api/fastai-cms src/app/api/fastai-cms
-          cp -r /tmp/lfdev-cms-kits/FastAICMS/src/app/api/mcp src/app/api/mcp
-          cp -r /tmp/lfdev-cms-kits/FastAICMS/src/app/.well-known/* src/app/.well-known/
+          APP_ROOT="${{ steps.detect.outputs.app_root }}"
+          git clone --depth 1 --branch main https://github.com/lof12/lfdev-cms-kits.git /tmp/lfdev-cms-kits
+          rm -rf "$APP_ROOT/src/FastAICMS" "$APP_ROOT/src/app/api/fastai-cms" "$APP_ROOT/src/app/api/mcp" "$APP_ROOT/src/app/.well-known"
+          mkdir -p "$APP_ROOT/src" "$APP_ROOT/src/app/edit" "$APP_ROOT/src/app/api" "$APP_ROOT/src/app/.well-known"
+          cp -r /tmp/lfdev-cms-kits/FastAICMS/src/FastAICMS "$APP_ROOT/src/FastAICMS"
+          cp /tmp/lfdev-cms-kits/FastAICMS/src/app/edit/page.tsx "$APP_ROOT/src/app/edit/page.tsx"
+          cp -r /tmp/lfdev-cms-kits/FastAICMS/src/app/api/fastai-cms "$APP_ROOT/src/app/api/fastai-cms"
+          cp -r /tmp/lfdev-cms-kits/FastAICMS/src/app/api/mcp "$APP_ROOT/src/app/api/mcp"
+          cp -r /tmp/lfdev-cms-kits/FastAICMS/src/app/.well-known/* "$APP_ROOT/src/app/.well-known/"
           rm -rf /tmp/lfdev-cms-kits
 
       - name: Check for changes
@@ -42,10 +58,10 @@ jobs:
         uses: actions/setup-node@v5
         with:
           node-version: "22"
-          cache: "npm"
 
       - name: Install dependencies & verify build
         if: steps.diff.outputs.changed == 'true'
+        working-directory: ${{ steps.detect.outputs.app_root }}
         run: |
           npm install --legacy-peer-deps
           npx tsc --noEmit
@@ -54,8 +70,9 @@ jobs:
       - name: Commit & push FastAICMS update
         if: steps.diff.outputs.changed == 'true'
         run: |
+          APP_ROOT="${{ steps.detect.outputs.app_root }}"
           git config user.name "FastAICMS Updater"
           git config user.email "90331149+lof12@users.noreply.github.com"
-          git add src/FastAICMS src/app/edit/page.tsx src/app/api/fastai-cms src/app/api/mcp src/app/.well-known
+          git add "$APP_ROOT/src/FastAICMS" "$APP_ROOT/src/app/edit/page.tsx" "$APP_ROOT/src/app/api/fastai-cms" "$APP_ROOT/src/app/api/mcp" "$APP_ROOT/src/app/.well-known"
           git commit -m "chore(cms): update FastAICMS"
           git push

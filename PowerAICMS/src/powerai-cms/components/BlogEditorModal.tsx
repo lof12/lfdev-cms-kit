@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, Save, Tag, Trash2, X } from "lucide-react";
 import { useEditor } from "./EditorProvider";
+import { CmsModalPortal } from "./useCmsTheme";
 
 export interface BlogArticleEntry {
   id: string | number;
@@ -132,12 +133,10 @@ export function BlogEditorModal({
   });
 
   return (
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-[2px]"
-      onClick={onClose}
-    >
+    <CmsModalPortal onBackdropClick={onClose}>
       <div
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white text-slate-900 shadow-2xl"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl"
+        style={{ maxHeight: "90vh" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
@@ -384,6 +383,6 @@ export function BlogEditorModal({
           </button>
         </div>
       </div>
-    </div>
+    </CmsModalPortal>
   );
 }
