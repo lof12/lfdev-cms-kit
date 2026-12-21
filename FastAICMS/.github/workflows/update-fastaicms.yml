@@ -14,11 +14,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout site repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Fetch latest FastAICMS
         run: |
-          git clone --depth 1 --branch main https://github.com/lof12/lfdev-cms-kits.git /tmp/lfdev-cms-kits
+          git clone --depth 1 --branch main https://github.com/lof12/lfdev-cms-kit.git /tmp/lfdev-cms-kits
           rm -rf src/FastAICMS src/app/api/fastai-cms src/app/api/mcp src/app/.well-known
           cp -r /tmp/lfdev-cms-kits/FastAICMS/src/FastAICMS src/FastAICMS
           mkdir -p src/app/edit src/app/api src/app/.well-known
@@ -39,7 +39,7 @@ jobs:
 
       - name: Setup Node.js
         if: steps.diff.outputs.changed == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: "npm"
