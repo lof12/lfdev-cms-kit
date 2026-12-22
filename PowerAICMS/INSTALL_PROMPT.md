@@ -73,8 +73,8 @@ Installer notre kit CMS autonome **`PowerAICMS`** depuis le dossier `PowerAICMS/
      4. Protection anti-bot **Proof-of-Work SHA-256** + rate limiting persistant (`cms_login_attempts`) + CSRF `Origin`/`Host` actifs sur `/api/powerai-cms/auth`.
      5. Protection SSRF + magic bytes + blocage `.svg` actifs sur `/api/powerai-cms/upload` et `/api/mcp`.
 3. **Génère un fichier `.env` prêt à l'emploi** (dans le dossier Next.js, vérifié dans `.gitignore`) :
-   - Génère automatiquement des secrets aléatoires via `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` pour `EDITOR_SECRET` et `MCP_API_KEY`.
-   - Pré-remplis `EDITOR_PASSWORD` (20+ caractères forts), `SITE_NAME`, et laisse des placeholders clairs pour `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (`sb_publishable_...`) et `SUPABASE_SERVICE_ROLE_KEY` (`sb_secret_...`).
+   - Génère automatiquement des secrets aléatoires via `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` (relancé une fois par secret) pour `EDITOR_SECRET`, `MCP_API_KEY` et **`MCP_OAUTH_CLIENT_SECRET`**.
+   - Pré-remplis `EDITOR_PASSWORD` (20+ caractères forts), `SITE_NAME`, **`MCP_OAUTH_CLIENT_ID`** (`powerai-cms-mcp`), **`MCP_ALLOW_DIRECT_PUBLISH=false`** (avec commentaire expliquant que laisser à `false` oblige la validation manuelle sur `/edit` avant publication — sinon chaque modification de l'IA via MCP est publiée directement en ligne sans relecture), et laisse des placeholders clairs pour `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (`sb_publishable_...`) et `SUPABASE_SERVICE_ROLE_KEY` (`sb_secret_...`).
 4. Génère `GUIDE_CLIENT.md` à partir de `PowerAICMS/GUIDE_CLIENT_TEMPLATE.md` si présent.
 5. Dans ta **réponse finale** (**en français simple sans jargon technique**) :
    - Liste toutes les **pages rendues éditables** (avec leurs scopes Supabase) et les **blocs partagés détectés**

@@ -26,6 +26,10 @@ export const runtime = "nodejs";
 const SITE_NAME = process.env.SITE_NAME?.trim() || "Mon Site";
 const MCP_SERVER_NAME = `${SITE_NAME} - MCP`;
 
+function isDirectPublishAllowed(): boolean {
+  return process.env.MCP_ALLOW_DIRECT_PUBLISH?.trim().toLowerCase() === "true";
+}
+
 const CORS_HEADERS = {
   ...SECURITY_HEADERS,
   "Access-Control-Allow-Origin": "*",
@@ -335,7 +339,7 @@ async function handleToolCall(name: string, args: Record<string, unknown>) {
       );
     }
 
-    if (args.as_draft === true) {
+    if (args.as_draft === true || !isDirectPublishAllowed()) {
       const draftData: Record<string, unknown> = {};
       for (const u of updates) {
         draftData[u.path] = u.value;
@@ -344,7 +348,9 @@ async function handleToolCall(name: string, args: Record<string, unknown>) {
       return {
         stagedInDraft: true,
         draft,
-        note: "Modifications enregistrées en BROUILLON dans `cms_drafts`. Le site public n'a pas été modifié : utilisez `publish_draft` ou `/edit` pour publier.",
+        note: isDirectPublishAllowed()
+          ? "Modifications enregistrées en BROUILLON dans `cms_drafts`. Le site public n'a pas été modifié : utilisez `publish_draft` ou `/edit` pour publier."
+          : "Publication directe via MCP désactivée par défaut : modifications enregistrées en BROUILLON dans `cms_drafts`. Connectez-vous sur `/edit` pour relire et cliquer sur « Publier ».",
       };
     }
 
@@ -392,6 +398,11 @@ async function handleToolCall(name: string, args: Record<string, unknown>) {
   }
 
   if (name === "publish_draft") {
+    if (!isDirectPublishAllowed()) {
+      throw new Error(
+        "Publication directe via MCP désactivée par défaut. Connectez-vous sur /edit pour valider et cliquer sur « Publier » (ou définissez MCP_ALLOW_DIRECT_PUBLISH=true)."
+      );
+    }
     const id = String(args.id || "").trim();
     const result = await publishDraft(id);
     return {
@@ -521,8 +532,20 @@ export async function POST(req: NextRequest) {
   }
 
   if (method === "tools/list") {
+    const allowDirect = isDirectPublishAllowed();
+    const visibleTools = allowDirect
+      ? TOOLS
+      : TOOLS.filter((t) => t.name !== "publish_draft").map((t) =>
+          t.name === "update_content"
+            ? {
+                ...t,
+                description:
+                  "Enregistre les modifications proposées en BROUILLON dans `cms_drafts` (la publication directe via MCP est désactivée par défaut : seul l'administrateur sur `/edit` peut publier).",
+              }
+            : t
+        );
     return NextResponse.json(
-      { jsonrpc: "2.0", id, result: { tools: TOOLS } },
+      { jsonrpc: "2.0", id, result: { tools: visibleTools } },
       { headers: CORS_HEADERS }
     );
   }
